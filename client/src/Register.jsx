@@ -265,6 +265,18 @@ export function Register({ settings, loading, settingsError, reloadSettings }) {
           } else {
             setWizardStep(1);
           }
+
+          if (
+            reg.guardianPhoneVerified ||
+            reg.verifiedAt ||
+            reg.verificationStatus === "verified" ||
+            reg.status === "OTP_VERIFIED" ||
+            reg.status === "PAYMENT_PENDING" ||
+            reg.status === "CONFIRMED" ||
+            reg.status === "PAYMENT_UNDER_VERIFICATION"
+          ) {
+            setMobileVerified(true);
+          }
         })
         .catch((e) => {
           if ([401, 404, 410].includes(e.status)) setToken("");
@@ -575,7 +587,17 @@ export function Register({ settings, loading, settingsError, reloadSettings }) {
       }
 
       // Check Mobile WhatsApp OTP verification requirement
-      if (!mobileVerified) {
+      const isAlreadyVerified =
+        mobileVerified ||
+        registration?.guardianPhoneVerified ||
+        registration?.verifiedAt ||
+        registration?.verificationStatus === "verified" ||
+        registration?.status === "OTP_VERIFIED" ||
+        registration?.status === "PAYMENT_PENDING" ||
+        registration?.status === "CONFIRMED" ||
+        registration?.status === "PAYMENT_UNDER_VERIFICATION";
+
+      if (!isAlreadyVerified) {
         setMobileOtpError(
           "Please verify your mobile number with WhatsApp OTP before proceeding."
         );

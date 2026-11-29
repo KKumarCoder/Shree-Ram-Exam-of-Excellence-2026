@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Clock3,
   Award,
+  CreditCard,
 } from "lucide-react";
 import { api, downloadBlob, img, setToken } from "./api.js";
 import { ApplicationStatusTimeline } from "./PortalComponents.jsx";
@@ -36,7 +37,12 @@ export function Status() {
         setRef(urlRef.trim().toUpperCase());
         setShowRefInput(true);
       }
-      if (urlPhone) setPhone(urlPhone.trim());
+      if (urlPhone) {
+        setPhone(urlPhone.trim());
+      } else {
+        const savedPhone = localStorage.getItem("shree_last_phone");
+        if (savedPhone) setPhone(savedPhone.trim());
+      }
     } catch {}
   }, []);
   useEffect(() => {
@@ -67,6 +73,11 @@ export function Status() {
   }
   function request() {
     run(async () => {
+      try {
+        if (phone && phone.length === 10) {
+          localStorage.setItem("shree_last_phone", phone.trim());
+        }
+      } catch {}
       const r = await api.post("/status/request", {
         registrationNumber: ref.trim().toUpperCase(),
         phone,
@@ -157,6 +168,116 @@ export function Status() {
         r.data,
         `Certificate-${(record.studentName || "Student").replace(/[^a-zA-Z0-9]/g, "_")}-${record.registrationNumber || "2027"}.pdf`,
       );
+    });
+  }
+
+  const loadRazorpayScript = () =>
+    new Promise((resolve) => {
+      if (typeof window === "undefined") return resolve(false);
+      if (window.Razorpay) return resolve(true);
+      const script = document.createElement("script");
+      script.src = "https://checkout.razorpay.com/v1/checkout.js";
+      script.async = true;
+      script.onload = () => resolve(true);
+      script.onerror = () => resolve(false);
+      document.body.appendChild(script);
+    });
+
+  async function payNow() {
+    if (!draftToken) {
+      navigate("/register");
+      return;
+    }
+    run(async () => {
+      const loaded = await loadRazorpayScript();
+      if (!loaded) {
+        throw new Error("Failed to load Razorpay payment gateway.");
+      }
+
+      const headers = { Authorization: `Bearer ${draftToken}` };
+      const { data } = await api.post(
+        "/registrations/razorpay/order",
+        { termsAccepted: true },
+        { headers }
+      );
+
+      const studentName = record?.studentName || "Student";
+      const guardianPhone = record?.guardianPhone || phone;
+
+      return new Promise((resolve) => {
+        const options = {
+          key: data.key,
+          amount: data.amount,
+          currency: data.currency || "INR",
+          name: "Shree Ram Public School",
+          description: `Shree Olympiad 2027 Registration Fee — ${studentName}`,
+          image: window.location.origin + "/images/school-logo.png",
+          order_id: data.orderId,
+          prefill: {
+            name: studentName,
+            email: record?.email || `student_${guardianPhone}@shreeolympiad.in`,
+            contact: guardianPhone,
+            method: "upi",
+          },
+          config: {
+            display: {
+              blocks: {
+                upi: {
+                  name: "Pay via UPI (Google Pay, PhonePe, Paytm)",
+                  instruments: [{ method: "upi" }],
+                },
+                card: {
+                  name: "Debit & Credit Cards",
+                  instruments: [{ method: "card" }],
+                },
+                netbanking: {
+                  name: "Net Banking (All Indian Banks)",
+                  instruments: [{ method: "netbanking" }],
+                },
+              },
+              sequence: ["block.upi", "block.card", "block.netbanking"],
+              preferences: {
+                show_default_blocks: true,
+              },
+            },
+          },
+          theme: {
+            color: "#073657",
+          },
+          modal: {
+            backdropclose: false,
+            escape: false,
+            ondismiss: () => {
+              notify.info("Payment window closed.");
+              resolve(false);
+            },
+          },
+          handler: async (response) => {
+            run(async () => {
+              const verifyRes = await api.post(
+                "/registrations/razorpay/verify",
+                {
+                  orderId: response.razorpay_order_id,
+                  paymentId: response.razorpay_payment_id,
+                  signature: response.razorpay_signature,
+                },
+                { headers }
+              );
+              setRecord(verifyRes.data.registration);
+              notify.success("Payment success");
+              resolve(true);
+            });
+          },
+        };
+
+        const rzp = new window.Razorpay(options);
+        rzp.on("payment.failed", (response) => {
+          const desc = response.error?.description || "Payment failed. Please try again.";
+          notify.error(desc);
+          resolve(false);
+        });
+        rzp.open();
+      });
     });
   }
   return (
@@ -425,34 +546,49 @@ export function Status() {
                   {["DRAFT", "OTP_VERIFIED", "PAYMENT_PENDING", "PAYMENT_REJECTED"].includes(
                     record.status,
                   ) && (
-                    <button
-                      type="button"
-                      className="btn primary wide"
-                      style={{
-                        marginTop: "12px",
-                        background: "#ffcd3b",
-                        color: "#073657",
-                        fontWeight: 700,
-                        fontSize: "15px",
-                        padding: "14px 20px",
-                        borderRadius: "10px",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        gap: "8px",
-                        boxShadow: "0 4px 12px rgba(255, 205, 59, 0.35)",
-                        border: "none",
-                        cursor: "pointer",
-                      }}
-                      onClick={() => {
-                        if (draftToken) {
-                          setToken(draftToken);
-                        }
-                        navigate("/register");
-                      }}
-                    >
-                      Continue Application & Pay ₹149 →
-                    </button>
+                    <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginTop: "14px" }}>
+                      <button
+                        type="button"
+                        className="btn primary wide"
+                        style={{
+                          background: "#073657",
+                          color: "#ffffff",
+                          fontWeight: 700,
+                          fontSize: "15px",
+                          padding: "14px 20px",
+                          borderRadius: "10px",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          gap: "8px",
+                          boxShadow: "0 4px 14px rgba(7, 54, 87, 0.25)",
+                          border: "none",
+                          cursor: "pointer",
+                        }}
+                        disabled={busy}
+                        onClick={payNow}
+                      >
+                        <CreditCard size={18} /> Pay ₹149 Online (Instant UPI / QR / Cards)
+                      </button>
+
+                      <button
+                        type="button"
+                        className="btn light wide"
+                        style={{
+                          fontSize: "13px",
+                          padding: "10px 14px",
+                          color: "#64748b",
+                        }}
+                        onClick={() => {
+                          if (draftToken) {
+                            setToken(draftToken);
+                          }
+                          navigate("/register");
+                        }}
+                      >
+                        Edit Details or Photo →
+                      </button>
+                    </div>
                   )}
                   <button
                     className="btn light wide"
