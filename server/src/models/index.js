@@ -113,6 +113,7 @@ export const Registration = model(
         type: String,
         enum: [
           "draft",
+          "awaiting_payment",
           "awaiting_payment_proof",
           "submitted",
           "approved",
