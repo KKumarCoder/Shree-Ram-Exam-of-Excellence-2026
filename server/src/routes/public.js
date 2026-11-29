@@ -269,10 +269,24 @@ r.post("/registrations/start", async (req, res) => {
     existing.draftExpiresAt = directExpiry;
     existing.status = "OTP_VERIFIED";
     existing.verifiedAt = now;
-    existing.verifiedEmail = existing.email || "";
-    existing.verifiedMobile = existing.guardianPhone || "";
+    existing.verifiedEmail = data.email || existing.email || "";
+    existing.verifiedMobile = data.guardianPhone || existing.guardianPhone || "";
     existing.verificationExpiresAt = directExpiry;
     existing.verificationStatus = "verified";
+
+    if (data.studentClass) {
+      existing.studentClass = data.studentClass;
+      existing.course = data.studentClass === "11" ? data.course || "" : "";
+    }
+    if (data.dob) existing.dob = data.dob;
+    if (data.gender) existing.gender = data.gender;
+    if (data.currentSchool) existing.currentSchool = data.currentSchool;
+    if (data.guardianName) existing.guardianName = data.guardianName;
+    if (data.city) existing.city = data.city;
+    if (data.district) existing.district = data.district;
+    if (data.state) existing.state = data.state;
+    if (data.pincode) existing.pincode = data.pincode;
+    if (data.address) existing.address = data.address;
     await existing.save();
 
     return res.status(201).json({

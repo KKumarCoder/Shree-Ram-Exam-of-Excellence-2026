@@ -260,10 +260,6 @@ export async function getAdminDashboardMetrics() {
               $concat: [
                 { $toUpper: { $trim: { input: "$studentName" } } },
                 "|",
-                "$dob",
-                "|",
-                "$studentClass",
-                "|",
                 "$guardianPhone",
               ],
             },
@@ -402,8 +398,6 @@ export async function getDuplicateGroupsReport() {
       $group: {
         _id: {
           normName: "$normName",
-          dob: "$dob",
-          studentClass: "$studentClass",
           guardianPhone: "$guardianPhone",
         },
         count: { $sum: 1 },

@@ -23,11 +23,11 @@ export function normalizePhone(phone) {
 
 /**
  * Generates a deterministic SHA-256 hash for student identity.
- * Components: event ID, guardian phone, normalized student name, DOB, and student class.
+ * Components: event ID, guardian phone, and normalized student name.
  * This guarantees:
- * - Siblings have distinct hashes (differ in name or DOB or class).
- * - Twins have distinct hashes (differ in student name).
- * - Duplicate submissions for the exact same child produce an identical hash.
+ * - Siblings have distinct hashes (differ in student name).
+ * - Duplicate submissions for the exact same child (even if class or DOB is altered)
+ *   produce an identical hash and prevent duplicate applications.
  */
 export function generateStudentIdentityHash({
   examId = 'SHREE27',
@@ -38,10 +38,8 @@ export function generateStudentIdentityHash({
 }) {
   const normName = normalizeStudentName(studentName);
   const normPhone = normalizePhone(guardianPhone);
-  const normDob = String(dob || '').trim();
-  const normClass = String(studentClass || '').trim();
 
-  const payload = `${examId}|${normPhone}|${normName}|${normDob}|${normClass}`;
+  const payload = `${examId}|${normPhone}|${normName}`;
   return crypto.createHash('sha256').update(payload).digest('hex');
 }
 

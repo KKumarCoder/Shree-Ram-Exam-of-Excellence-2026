@@ -242,8 +242,8 @@ test("4. Two siblings with same parent mobile and email get separate application
   assert.equal(count, 2);
 });
 
-// Scenario 5: Distinct students with the same name
-test("5. Distinct students with same name but different DOB or class have distinct hashes", async () => {
+// Scenario 5: Same student name with same mobile prevents duplicate registration even if class or DOB is altered
+test("5. Same student with same mobile cannot create duplicate registration even if class or dob differs", async () => {
   const studentA = {
     ...baseStudent,
     studentName: "Rohit Verma",
@@ -269,14 +269,14 @@ test("5. Distinct students with same name but different DOB or class have distin
     dob: studentB.dob,
     studentClass: studentB.studentClass,
   });
-  assert.notEqual(hashA, hashB);
+  assert.equal(hashA, hashB);
 
   const r1 = await req("/registrations/start", "POST", studentA);
   const r2 = await req("/registrations/start", "POST", studentB);
   assert.equal(r1.status, 201);
   assert.equal(r2.status, 201);
-  assert.notEqual(r1.data.registration.applicationRef, r2.data.registration.applicationRef);
-  assert.equal(await Registration.countDocuments(), 2);
+  assert.equal(r1.data.registration.applicationRef, r2.data.registration.applicationRef);
+  assert.equal(await Registration.countDocuments(), 1);
 });
 
 // Scenario 6: Successful OTP followed by abandoned payment
