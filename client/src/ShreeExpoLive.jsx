@@ -20,6 +20,7 @@ import {
   Home,
   GraduationCap,
   ArrowRight,
+  RotateCcw,
 } from "lucide-react";
 import { api } from "./api.js";
 import { notify } from "./notifications.js";
@@ -65,9 +66,9 @@ export function ShreeExpoLive() {
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
-    document.title = "Shree Expo 2027 | Live Registration & Showcase (₹500)";
+    document.title = "Shree Expo 2027 | Registration Form (₹500)";
 
-    // Try prefilling phone from localStorage if available
+    // Try prefilling phone from localStorage if previously entered
     try {
       const savedPhone = localStorage.getItem("shree_last_phone");
       if (savedPhone) {
@@ -97,14 +98,14 @@ export function ShreeExpoLive() {
       errs.studentClass = "Please select or specify student's class.";
     }
     if (!form.fatherName.trim() || form.fatherName.trim().length < 2) {
-      errs.fatherName = "Please enter father's / guardian's name.";
+      errs.fatherName = "Please enter father's or guardian's name.";
     }
     const cleanPhone = form.phone.replace(/\D/g, "").slice(-10);
     if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
       errs.phone = "Enter a valid 10-digit Indian WhatsApp mobile number.";
     }
     if (!form.address.trim() || form.address.trim().length < 3) {
-      errs.address = "Please enter residential address or village / city.";
+      errs.address = "Please enter complete residential address or village / city.";
     }
     setFieldErrors(errs);
     return Object.keys(errs).length === 0;
@@ -113,7 +114,7 @@ export function ShreeExpoLive() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!validate()) {
-      notify.error("Please fill all required fields correctly.");
+      notify.error("Please fill in all required fields marked with an asterisk (*).");
       return;
     }
 
@@ -154,7 +155,7 @@ export function ShreeExpoLive() {
           contact: orderData.phone,
         },
         theme: {
-          color: "#0284c7",
+          color: "#073657",
         },
         modal: {
           backdropclose: false,
@@ -226,511 +227,489 @@ export function ShreeExpoLive() {
 
   return (
     <main className="expo-page">
-      {/* Top Navigation & Lookup Button */}
-      <div className="expo-container" style={{ paddingTop: "20px" }}>
-        <div className="expo-top-bar">
-          <div className="expo-brand-pill">
-            <img src="/images/school-logo.png" alt="Shree Ram Public School" />
+      <div className="expo-shell">
+        {/* Navigation & Header Strip */}
+        <div className="expo-nav-bar">
+          <div className="expo-school-brand">
+            <img src="/images/school-logo.png" alt="School Crest" />
             <span>Shree Ram Public School × ANVAYROBO</span>
           </div>
 
           <button
             type="button"
-            className="expo-lookup-btn"
+            className="expo-find-pass-btn"
             onClick={() => {
               setLookupOpen(true);
               setLookupResults(null);
             }}
           >
-            <Search size={14} /> Find / Reprint My Expo Pass
+            <Search size={14} /> Find / Reprint My Pass
           </button>
         </div>
-      </div>
 
-      {/* CONFIRMED PASS VIEW (When Registered & Paid) */}
-      {confirmedDoc ? (
-        <section className="expo-container" style={{ padding: "40px 16px" }}>
-          <div className="expo-pass-card">
-            <div className="expo-pass-header">
-              <div className="expo-pass-school">
-                <img src="/images/school-logo.png" alt="School Crest" />
+        {/* CONFIRMED ENTRY PASS VIEW */}
+        {confirmedDoc ? (
+          <section className="expo-pass-wrapper">
+            <div className="expo-pass-ticket">
+              <div className="expo-pass-top">
+                <div className="expo-pass-top-left">
+                  <img src="/images/school-logo.png" alt="School crest" />
+                  <div>
+                    <h3>SHREE RAM PUBLIC SCHOOL</h3>
+                    <span>Official Entry Pass · Shree Expo 2027</span>
+                  </div>
+                </div>
+
+                <div className="expo-pass-reg-box">
+                  <small>REGISTRATION ID</small>
+                  <strong>{confirmedDoc.registrationNumber}</strong>
+                </div>
+              </div>
+
+              <div className="expo-pass-body">
+                <div className="expo-pass-event-title">
+                  <h2>SHREE EXPO 2027 — ENTRY CONFIRMED</h2>
+                  <p>Bridging the Gap to Tomorrow's Classroom | Explore • Build • Innovate</p>
+                </div>
+
+                <div className="expo-pass-grid">
+                  <div className="expo-pass-field">
+                    <label>Student Name</label>
+                    <strong>{confirmedDoc.studentName}</strong>
+                  </div>
+
+                  <div className="expo-pass-field">
+                    <label>Class</label>
+                    <strong>{confirmedDoc.studentClass}</strong>
+                  </div>
+
+                  <div className="expo-pass-field">
+                    <label>Father's / Guardian Name</label>
+                    <strong>{confirmedDoc.fatherName}</strong>
+                  </div>
+
+                  <div className="expo-pass-field">
+                    <label>Contact Phone</label>
+                    <strong>+91 {confirmedDoc.phone}</strong>
+                  </div>
+
+                  <div className="expo-pass-field">
+                    <label>Gender</label>
+                    <strong>{confirmedDoc.gender}</strong>
+                  </div>
+
+                  <div className="expo-pass-field">
+                    <label>Registration Fee</label>
+                    <strong style={{ color: "#16a34a" }}>₹{confirmedDoc.fee} (PAID ONLINE)</strong>
+                  </div>
+
+                  <div className="expo-pass-field" style={{ gridColumn: "1 / -1" }}>
+                    <label>Address / Village / City</label>
+                    <strong>{confirmedDoc.address}</strong>
+                  </div>
+
+                  <div className="expo-pass-schedule">
+                    <label>📅 Event Date & Venue</label>
+                    <strong>12th January 2027 · Shree Ram Public School Campus</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div className="expo-pass-foot">
                 <div>
-                  <h3>SHREE RAM PUBLIC SCHOOL</h3>
-                  <span>Shree Expo 2027 Official Entry Pass</span>
+                  Payment Ref: <code>{confirmedDoc.razorpayPaymentId || "Verified"}</code>
                 </div>
-              </div>
-
-              <div className="expo-pass-id-badge">
-                <small>PASS ID / REG NO.</small>
-                <strong>{confirmedDoc.registrationNumber}</strong>
-              </div>
-            </div>
-
-            <div className="expo-pass-body">
-              <div className="expo-pass-title">
-                <h2>🚀 SHREE EXPO 2027 — ENTRY CONFIRMED</h2>
-                <p>Bridging the Gap to Tomorrow's Classroom | Explore • Build • Innovate</p>
-              </div>
-
-              <div className="expo-pass-details-grid">
-                <div className="expo-pass-item">
-                  <label>Student Name</label>
-                  <strong>{confirmedDoc.studentName}</strong>
-                </div>
-
-                <div className="expo-pass-item">
-                  <label>Class</label>
-                  <strong>{confirmedDoc.studentClass}</strong>
-                </div>
-
-                <div className="expo-pass-item">
-                  <label>Father's / Guardian Name</label>
-                  <strong>{confirmedDoc.fatherName}</strong>
-                </div>
-
-                <div className="expo-pass-item">
-                  <label>Registered Phone</label>
-                  <strong>+91 {confirmedDoc.phone}</strong>
-                </div>
-
-                <div className="expo-pass-item">
-                  <label>Gender</label>
-                  <strong>{confirmedDoc.gender}</strong>
-                </div>
-
-                <div className="expo-pass-item">
-                  <label>Registration Fee Paid</label>
-                  <strong style={{ color: "#16a34a" }}>₹{confirmedDoc.fee} (CONFIRMED ✅)</strong>
-                </div>
-
-                <div className="expo-pass-item" style={{ gridColumn: "1 / -1" }}>
-                  <label>Address / Village / City</label>
-                  <strong>{confirmedDoc.address}</strong>
-                </div>
-
-                <div
-                  className="expo-pass-item"
-                  style={{
-                    gridColumn: "1 / -1",
-                    background: "#f0fdf4",
-                    border: "1px solid #bbf7d0",
-                    padding: "12px 16px",
-                    borderRadius: "10px",
-                  }}
-                >
-                  <label style={{ color: "#15803d" }}>Event Schedule & Venue</label>
-                  <strong style={{ color: "#166534", fontSize: "14px" }}>
-                    📅 Date: 12th January 2027 &nbsp;|&nbsp; 📍 Venue: Shree Ram Public School Campus
-                  </strong>
-                </div>
-              </div>
-
-              <div className="expo-pass-footer">
-                <div>
-                  <small style={{ color: "#64748b" }}>Payment Txn ID:</small>{" "}
-                  <code>{confirmedDoc.razorpayPaymentId || "rzp_verified"}</code>
-                </div>
-                <div style={{ fontWeight: 600, color: "#16a34a", display: "flex", alignItems: "center", gap: "4px" }}>
+                <div style={{ fontWeight: 700, color: "#16a34a", display: "flex", alignItems: "center", gap: "4px" }}>
                   <CheckCircle2 size={16} /> Verified Entry Pass
                 </div>
               </div>
             </div>
-          </div>
 
-          <div className="expo-pass-actions">
-            <button
-              type="button"
-              className="expo-action-btn primary"
-              onClick={() => window.print()}
-            >
-              <Printer size={16} /> Print / Save Pass (PDF)
-            </button>
+            <div className="expo-pass-btns">
+              <button
+                type="button"
+                className="btn primary"
+                onClick={() => window.print()}
+              >
+                <Printer size={16} /> Print / Download Pass
+              </button>
 
-            <button
-              type="button"
-              className="expo-action-btn secondary"
-              onClick={() => {
-                setConfirmedDoc(null);
-                setForm({
-                  studentName: "",
-                  studentClass: "Class 6",
-                  fatherName: "",
-                  phone: "",
-                  gender: "MALE",
-                  address: "",
-                });
-              }}
-            >
-              Register Another Student
-            </button>
-          </div>
-        </section>
-      ) : (
-        <>
-          {/* HERO SECTION */}
-          <section className="expo-hero">
-            <div className="expo-container">
-              <div className="expo-hero-grid">
-                {/* Left Text */}
-                <div className="expo-hero-text">
-                  <div className="expo-meta-ribbon">
-                    <span className="expo-meta-item">
-                      <Calendar size={15} /> 12th January 2027
-                    </span>
-                    <span className="expo-meta-item">
-                      <MapPin size={15} /> Shree Ram Public School
-                    </span>
-                    <span className="expo-meta-item gold">
-                      <Sparkles size={15} /> Fee: ₹500 ONLY
-                    </span>
-                  </div>
+              <button
+                type="button"
+                className="btn light"
+                onClick={() => {
+                  setConfirmedDoc(null);
+                  setForm({
+                    studentName: "",
+                    studentClass: "Class 6",
+                    fatherName: "",
+                    phone: "",
+                    gender: "MALE",
+                    address: "",
+                  });
+                }}
+              >
+                <RotateCcw size={15} /> Register Another Student
+              </button>
+            </div>
+          </section>
+        ) : (
+          <>
+            {/* HERO SECTION */}
+            <section className="expo-hero-card">
+              <div className="expo-badge-row">
+                <span className="expo-badge">
+                  <Calendar size={14} /> 12th January 2027
+                </span>
+                <span className="expo-badge">
+                  <MapPin size={14} /> Shree Ram Public School
+                </span>
+                <span className="expo-badge gold">
+                  <Sparkles size={14} /> Fee: ₹500 Only
+                </span>
+              </div>
 
-                  <h1>Shree Expo 2027</h1>
-
-                  <p className="expo-tagline">
-                    Bridging the Gap to <strong>Tomorrow's Classroom</strong>. Explore, build, and innovate with hands-on AI, Robotics, and scientific exhibits.
+              <div className="expo-hero-split">
+                <div>
+                  <h1 className="expo-hero-title">Shree Expo 2027</h1>
+                  <p className="expo-hero-tagline">
+                    Bridging the Gap to <strong>Tomorrow's Classroom</strong>. Explore, build, and innovate with hands-on AI, Robotics, and scientific exhibits presented in collaboration with <strong>ANVAYROBO</strong>.
                   </p>
 
-                  <div style={{ display: "flex", gap: "12px", flexWrap: "wrap", marginTop: "24px" }}>
-                    <a
-                      href="#register-section"
-                      className="expo-submit-btn"
-                      style={{ maxWidth: "260px", textDecoration: "none" }}
-                    >
-                      Register Now (₹500) <ArrowRight size={18} />
-                    </a>
-                  </div>
+                  <a
+                    href="#registration-form"
+                    className="btn primary"
+                    style={{ textDecoration: "none" }}
+                  >
+                    Register Online (₹500) <ArrowRight size={16} />
+                  </a>
                 </div>
 
-                {/* Right Poster Showcase */}
-                <div className="expo-poster-wrap">
-                  <span className="expo-poster-badge">Event Poster</span>
+                <div className="expo-poster-frame">
                   <img
                     src="/images/shree-expo-2027-poster.jpg"
-                    alt="Shree 2027 Expo Poster"
+                    alt="Shree Expo 2027 Official Poster"
                     className="expo-poster-img"
                   />
                 </div>
               </div>
-            </div>
-          </section>
+            </section>
 
-          {/* 4 PILLARS HIGHLIGHTS */}
-          <section className="expo-pillars">
-            <div className="expo-container">
-              <div className="expo-section-title">
-                <h2>Explore • Build • Innovate</h2>
-                <p>Four exciting domains where young minds showcase real-world projects and creations.</p>
-              </div>
-
-              <div className="expo-pillar-grid">
-                <div className="expo-pillar-card">
-                  <div className="expo-pillar-icon">
-                    <Bot size={22} />
-                  </div>
-                  <div>
-                    <h3>Robotics Projects</h3>
-                    <p>Automated robots, robotic arms, obstacle-avoiding cars, and hardware innovations.</p>
-                  </div>
+            {/* 4 PILLARS */}
+            <section className="expo-pillars-grid">
+              <div className="expo-pillar-item">
+                <div className="expo-pillar-icon-box">
+                  <Bot size={20} />
                 </div>
-
-                <div className="expo-pillar-card">
-                  <div className="expo-pillar-icon">
-                    <FlaskConical size={22} />
-                  </div>
-                  <div>
-                    <h3>Science Innovations</h3>
-                    <p>Working scientific models, renewable energy, eco-friendly prototypes, and experiments.</p>
-                  </div>
-                </div>
-
-                <div className="expo-pillar-card">
-                  <div className="expo-pillar-icon">
-                    <Cpu size={22} />
-                  </div>
-                  <div>
-                    <h3>Tech Solutions</h3>
-                    <p>AI demonstrations, STEM kits, smart coding applications, and modern computing solutions.</p>
-                  </div>
-                </div>
-
-                <div className="expo-pillar-card">
-                  <div className="expo-pillar-icon">
-                    <Lightbulb size={22} />
-                  </div>
-                  <div>
-                    <h3>Creative Ideas</h3>
-                    <p>Out-of-the-box thinking, futuristic problem-solving designs, and innovative school talent.</p>
-                  </div>
+                <div>
+                  <h3>Robotics Projects</h3>
+                  <p>Smart robots, automated robotic arms, and mechanical inventions.</p>
                 </div>
               </div>
-            </div>
-          </section>
 
-          {/* REGISTRATION FORM SECTION */}
-          <section id="register-section" className="expo-form-section">
-            <div className="expo-container">
-              <div className="expo-form-card">
-                <div className="expo-form-header">
-                  <div>
-                    <h2>Shree Expo 2027 Registration</h2>
-                    <p>Fill in the student details to register. Instant online fee payment via Razorpay.</p>
-                  </div>
+              <div className="expo-pillar-item">
+                <div className="expo-pillar-icon-box">
+                  <FlaskConical size={20} />
+                </div>
+                <div>
+                  <h3>Science Innovations</h3>
+                  <p>Working models, green energy prototypes, and science experiments.</p>
+                </div>
+              </div>
 
-                  <div className="expo-fee-badge">
-                    <span>REGISTRATION FEE</span>
-                    <strong>₹500 <small style={{ fontSize: "14px" }}>ONLY</small></strong>
-                  </div>
+              <div className="expo-pillar-item">
+                <div className="expo-pillar-icon-box">
+                  <Cpu size={20} />
+                </div>
+                <div>
+                  <h3>Tech Solutions</h3>
+                  <p>AI demonstrations, IoT automation, coding kits, and tech displays.</p>
+                </div>
+              </div>
+
+              <div className="expo-pillar-item">
+                <div className="expo-pillar-icon-box">
+                  <Lightbulb size={20} />
+                </div>
+                <div>
+                  <h3>Creative Ideas</h3>
+                  <p>Problem-solving ideas, young student inventions, and awards.</p>
+                </div>
+              </div>
+            </section>
+
+            {/* CLEAN, SIMPLE, PROFESSIONAL REGISTRATION FORM */}
+            <section id="registration-form" className="expo-form-container">
+              <div className="expo-form-head">
+                <div>
+                  <h2>Student Registration Form</h2>
+                  <p>Please enter student details carefully to register for Shree Expo 2027.</p>
                 </div>
 
-                <form onSubmit={handleSubmit}>
-                  <div className="expo-fields-grid">
-                    {/* 1. Student Name */}
-                    <div className="expo-field full">
-                      <label htmlFor="studentName" className="expo-label">
-                        <User size={14} /> Student Full Name <span className="req">*</span>
-                      </label>
-                      <input
-                        id="studentName"
-                        type="text"
-                        required
-                        className={`expo-input ${fieldErrors.studentName ? "has-error" : ""}`}
-                        placeholder="e.g. AARAV SHARMA"
-                        value={form.studentName}
-                        onChange={(e) => {
-                          setForm({ ...form, studentName: e.target.value.toUpperCase() });
-                          if (fieldErrors.studentName) setFieldErrors({ ...fieldErrors, studentName: "" });
-                        }}
-                      />
-                      {fieldErrors.studentName && <span className="expo-err-msg">{fieldErrors.studentName}</span>}
-                    </div>
+                <div className="expo-price-box">
+                  <small>Registration Fee</small>
+                  <strong>₹500 <span style={{ fontSize: "0.85rem", fontWeight: 700 }}>ONLY</span></strong>
+                </div>
+              </div>
 
-                    {/* 2. Class */}
-                    <div className="expo-field">
-                      <label htmlFor="studentClass" className="expo-label">
-                        <GraduationCap size={14} /> Class <span className="req">*</span>
-                      </label>
-                      <select
-                        id="studentClass"
-                        className={`expo-select ${fieldErrors.studentClass ? "has-error" : ""}`}
-                        value={form.studentClass}
-                        onChange={(e) => {
-                          setForm({ ...form, studentClass: e.target.value });
-                          if (fieldErrors.studentClass) setFieldErrors({ ...fieldErrors, studentClass: "" });
-                        }}
-                      >
-                        {CLASS_OPTIONS.map((cls) => (
-                          <option key={cls} value={cls}>
-                            {cls}
-                          </option>
-                        ))}
-                      </select>
-                      {fieldErrors.studentClass && <span className="expo-err-msg">{fieldErrors.studentClass}</span>}
-                    </div>
-
-                    {/* 3. Gender */}
-                    <div className="expo-field">
-                      <label className="expo-label">
-                        Gender <span className="req">*</span>
-                      </label>
-                      <div className="expo-gender-options">
-                        {["MALE", "FEMALE", "OTHER"].map((g) => (
-                          <button
-                            key={g}
-                            type="button"
-                            className={`expo-gender-btn ${form.gender === g ? "active" : ""}`}
-                            onClick={() => setForm({ ...form, gender: g })}
-                          >
-                            {g}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* 4. Father's / Guardian Name */}
-                    <div className="expo-field">
-                      <label htmlFor="fatherName" className="expo-label">
-                        <Users size={14} /> Father's / Guardian Name <span className="req">*</span>
-                      </label>
-                      <input
-                        id="fatherName"
-                        type="text"
-                        required
-                        className={`expo-input ${fieldErrors.fatherName ? "has-error" : ""}`}
-                        placeholder="e.g. RAJESH SHARMA"
-                        value={form.fatherName}
-                        onChange={(e) => {
-                          setForm({ ...form, fatherName: e.target.value.toUpperCase() });
-                          if (fieldErrors.fatherName) setFieldErrors({ ...fieldErrors, fatherName: "" });
-                        }}
-                      />
-                      {fieldErrors.fatherName && <span className="expo-err-msg">{fieldErrors.fatherName}</span>}
-                    </div>
-
-                    {/* 5. Phone (WhatsApp) */}
-                    <div className="expo-field">
-                      <label htmlFor="phone" className="expo-label">
-                        <Phone size={14} /> WhatsApp Mobile Number (10 Digits) <span className="req">*</span>
-                      </label>
-                      <input
-                        id="phone"
-                        type="tel"
-                        inputMode="numeric"
-                        maxLength={10}
-                        required
-                        className={`expo-input ${fieldErrors.phone ? "has-error" : ""}`}
-                        placeholder="e.g. 9812345678"
-                        value={form.phone}
-                        onChange={(e) => {
-                          const val = e.target.value.replace(/\D/g, "").slice(0, 10);
-                          setForm({ ...form, phone: val });
-                          if (fieldErrors.phone) setFieldErrors({ ...fieldErrors, phone: "" });
-                        }}
-                      />
-                      {fieldErrors.phone && <span className="expo-err-msg">{fieldErrors.phone}</span>}
-                    </div>
-
-                    {/* 6. Address */}
-                    <div className="expo-field full">
-                      <label htmlFor="address" className="expo-label">
-                        <Home size={14} /> Residential Address / Village / City <span className="req">*</span>
-                      </label>
-                      <textarea
-                        id="address"
-                        rows={2}
-                        required
-                        className={`expo-textarea ${fieldErrors.address ? "has-error" : ""}`}
-                        placeholder="Village / Mohalla, Tehsil, District, Haryana"
-                        value={form.address}
-                        onChange={(e) => {
-                          setForm({ ...form, address: e.target.value.toUpperCase() });
-                          if (fieldErrors.address) setFieldErrors({ ...fieldErrors, address: "" });
-                        }}
-                      />
-                      {fieldErrors.address && <span className="expo-err-msg">{fieldErrors.address}</span>}
-                    </div>
-                  </div>
-
-                  {/* Payment Summary Box */}
-                  <div className="expo-pay-box">
-                    <div className="expo-pay-info">
-                      <CreditCard size={28} />
-                      <div>
-                        <strong>Instant Online Gateway (Razorpay)</strong>
-                        <small>Pay safely with UPI (Google Pay, PhonePe, Paytm), QR Code, Cards or Netbanking</small>
-                      </div>
-                    </div>
-
-                    <div className="expo-pay-amount">
-                      <small>TOTAL PAYABLE</small>
-                      <strong>₹500</strong>
-                    </div>
-                  </div>
-
-                  {/* Submit Button */}
-                  <button type="submit" className="expo-submit-btn" disabled={submitting}>
-                    {submitting ? (
-                      "Opening Payment Window..."
-                    ) : (
-                      <>
-                        <ShieldCheck size={18} /> Pay ₹500 & Complete Registration
-                      </>
+              <form onSubmit={handleSubmit} noValidate>
+                <div className="expo-form-grid">
+                  {/* 1. Student Name */}
+                  <div className="expo-form-group">
+                    <label htmlFor="studentName" className="expo-input-label">
+                      <User size={14} /> Student Full Name <span className="req">*</span>
+                    </label>
+                    <input
+                      id="studentName"
+                      type="text"
+                      required
+                      placeholder="e.g. AARAV SHARMA"
+                      className={`expo-ctrl-input ${fieldErrors.studentName ? "error" : ""}`}
+                      value={form.studentName}
+                      onChange={(e) => {
+                        setForm({ ...form, studentName: e.target.value.toUpperCase() });
+                        if (fieldErrors.studentName) setFieldErrors({ ...fieldErrors, studentName: "" });
+                      }}
+                    />
+                    {fieldErrors.studentName && (
+                      <span className="expo-field-error">{fieldErrors.studentName}</span>
                     )}
-                  </button>
-                </form>
-              </div>
-            </div>
-          </section>
-        </>
-      )}
+                  </div>
 
-      {/* LOOKUP MODAL (Find previously confirmed passes) */}
-      {lookupOpen && (
-        <div className="expo-modal-backdrop" onClick={() => setLookupOpen(false)}>
-          <div className="expo-modal-box" onClick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              className="expo-modal-close"
-              onClick={() => setLookupOpen(false)}
-            >
-              <X size={20} />
-            </button>
-
-            <h3 style={{ margin: "0 0 8px", fontSize: "18px", color: "#ffffff" }}>
-              Find Your Shree Expo 2027 Pass
-            </h3>
-            <p style={{ margin: "0 0 20px", fontSize: "13px", color: "#94a3b8" }}>
-              Enter the 10-digit registered mobile number to reprint your official entry pass.
-            </p>
-
-            <form onSubmit={handleLookup}>
-              <div className="expo-field" style={{ marginBottom: "16px" }}>
-                <input
-                  type="tel"
-                  inputMode="numeric"
-                  maxLength={10}
-                  required
-                  placeholder="Enter 10-digit mobile number"
-                  className="expo-input"
-                  value={lookupPhone}
-                  onChange={(e) => setLookupPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="expo-submit-btn"
-                style={{ padding: "12px" }}
-                disabled={lookupLoading}
-              >
-                {lookupLoading ? "Searching..." : "Search Registrations"}
-              </button>
-            </form>
-
-            {lookupResults && (
-              <div style={{ marginTop: "20px", borderTop: "1px solid rgba(56, 189, 248, 0.2)", paddingTop: "16px" }}>
-                <span style={{ fontSize: "12px", color: "#38bdf8", fontWeight: 700 }}>
-                  FOUND {lookupResults.length} REGISTRATION(S):
-                </span>
-                <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginTop: "10px" }}>
-                  {lookupResults.map((r) => (
-                    <div
-                      key={r._id}
-                      style={{
-                        background: "#1e293b",
-                        padding: "12px",
-                        borderRadius: "10px",
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
+                  {/* 2. Class */}
+                  <div className="expo-form-group">
+                    <label htmlFor="studentClass" className="expo-input-label">
+                      <GraduationCap size={14} /> Class <span className="req">*</span>
+                    </label>
+                    <select
+                      id="studentClass"
+                      className={`expo-ctrl-select ${fieldErrors.studentClass ? "error" : ""}`}
+                      value={form.studentClass}
+                      onChange={(e) => {
+                        setForm({ ...form, studentClass: e.target.value });
+                        if (fieldErrors.studentClass) setFieldErrors({ ...fieldErrors, studentClass: "" });
                       }}
                     >
-                      <div>
-                        <strong style={{ display: "block", color: "#ffffff", fontSize: "14px" }}>
-                          {r.studentName} ({r.studentClass})
-                        </strong>
-                        <small style={{ color: "#94a3b8" }}>Pass: {r.registrationNumber}</small>
-                      </div>
+                      {CLASS_OPTIONS.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                    {fieldErrors.studentClass && (
+                      <span className="expo-field-error">{fieldErrors.studentClass}</span>
+                    )}
+                  </div>
 
-                      <button
-                        type="button"
-                        className="expo-action-btn primary"
-                        style={{ padding: "6px 12px", fontSize: "12px" }}
-                        onClick={() => {
-                          setConfirmedDoc(r);
-                          setLookupOpen(false);
+                  {/* 3. Father's Name */}
+                  <div className="expo-form-group">
+                    <label htmlFor="fatherName" className="expo-input-label">
+                      <Users size={14} /> Father's / Guardian Name <span className="req">*</span>
+                    </label>
+                    <input
+                      id="fatherName"
+                      type="text"
+                      required
+                      placeholder="e.g. RAJESH SHARMA"
+                      className={`expo-ctrl-input ${fieldErrors.fatherName ? "error" : ""}`}
+                      value={form.fatherName}
+                      onChange={(e) => {
+                        setForm({ ...form, fatherName: e.target.value.toUpperCase() });
+                        if (fieldErrors.fatherName) setFieldErrors({ ...fieldErrors, fatherName: "" });
+                      }}
+                    />
+                    {fieldErrors.fatherName && (
+                      <span className="expo-field-error">{fieldErrors.fatherName}</span>
+                    )}
+                  </div>
+
+                  {/* 4. Phone */}
+                  <div className="expo-form-group">
+                    <label htmlFor="phone" className="expo-input-label">
+                      <Phone size={14} /> WhatsApp Mobile Number (10 Digits) <span className="req">*</span>
+                    </label>
+                    <input
+                      id="phone"
+                      type="tel"
+                      inputMode="numeric"
+                      maxLength={10}
+                      required
+                      placeholder="e.g. 9812345678"
+                      className={`expo-ctrl-input ${fieldErrors.phone ? "error" : ""}`}
+                      value={form.phone}
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/\D/g, "").slice(0, 10);
+                        setForm({ ...form, phone: val });
+                        if (fieldErrors.phone) setFieldErrors({ ...fieldErrors, phone: "" });
+                      }}
+                    />
+                    {fieldErrors.phone && (
+                      <span className="expo-field-error">{fieldErrors.phone}</span>
+                    )}
+                  </div>
+
+                  {/* 5. Gender */}
+                  <div className="expo-form-group">
+                    <label className="expo-input-label">
+                      Gender <span className="req">*</span>
+                    </label>
+                    <div className="expo-gender-group">
+                      {["MALE", "FEMALE", "OTHER"].map((g) => (
+                        <button
+                          key={g}
+                          type="button"
+                          className={`expo-gender-pill ${form.gender === g ? "selected" : ""}`}
+                          onClick={() => setForm({ ...form, gender: g })}
+                        >
+                          {g}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* 6. Address */}
+                  <div className="expo-form-group">
+                    <label htmlFor="address" className="expo-input-label">
+                      <Home size={14} /> Residential Address / Village / City <span className="req">*</span>
+                    </label>
+                    <input
+                      id="address"
+                      type="text"
+                      required
+                      placeholder="Village / Town, Tehsil, District, State"
+                      className={`expo-ctrl-input ${fieldErrors.address ? "error" : ""}`}
+                      value={form.address}
+                      onChange={(e) => {
+                        setForm({ ...form, address: e.target.value.toUpperCase() });
+                        if (fieldErrors.address) setFieldErrors({ ...fieldErrors, address: "" });
+                      }}
+                    />
+                    {fieldErrors.address && (
+                      <span className="expo-field-error">{fieldErrors.address}</span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Payment Breakdown Box */}
+                <div className="expo-payment-callout">
+                  <div className="expo-payment-left">
+                    <CreditCard size={26} className="expo-payment-icon" />
+                    <div>
+                      <strong>Instant Online Payment (Razorpay)</strong>
+                      <small>Pay seamlessly via UPI (Google Pay, PhonePe, Paytm), QR Code, Cards or Netbanking</small>
+                    </div>
+                  </div>
+
+                  <div className="expo-payment-right">
+                    <small>Total Fee</small>
+                    <strong>₹500</strong>
+                  </div>
+                </div>
+
+                {/* Submit Action */}
+                <button type="submit" className="expo-pay-btn" disabled={submitting}>
+                  {submitting ? (
+                    "Connecting to Payment Gateway..."
+                  ) : (
+                    <>
+                      <ShieldCheck size={18} /> Pay ₹500 & Register Now
+                    </>
+                  )}
+                </button>
+              </form>
+            </section>
+          </>
+        )}
+
+        {/* LOOKUP MODAL */}
+        {lookupOpen && (
+          <div className="expo-modal-overlay" onClick={() => setLookupOpen(false)}>
+            <div className="expo-modal-dialog" onClick={(e) => e.stopPropagation()}>
+              <button
+                type="button"
+                className="expo-modal-x"
+                onClick={() => setLookupOpen(false)}
+              >
+                <X size={20} />
+              </button>
+
+              <h3 style={{ margin: "0 0 6px", fontSize: "1.2rem", fontWeight: 800 }}>
+                Find Your Expo Pass
+              </h3>
+              <p style={{ margin: "0 0 18px", fontSize: "0.86rem", color: "var(--muted)" }}>
+                Enter the registered 10-digit mobile number to reprint your entry pass.
+              </p>
+
+              <form onSubmit={handleLookup}>
+                <div style={{ marginBottom: "14px" }}>
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
+                    required
+                    placeholder="Enter 10-digit mobile number"
+                    className="expo-ctrl-input"
+                    value={lookupPhone}
+                    onChange={(e) => setLookupPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="expo-pay-btn"
+                  style={{ minHeight: "42px" }}
+                  disabled={lookupLoading}
+                >
+                  {lookupLoading ? "Searching..." : "Search Registrations"}
+                </button>
+              </form>
+
+              {lookupResults && (
+                <div style={{ marginTop: "18px", borderTop: "1px solid var(--edge)", paddingTop: "14px" }}>
+                  <span style={{ fontSize: "0.78rem", color: "var(--accent)", fontWeight: 700 }}>
+                    FOUND {lookupResults.length} REGISTRATION(S):
+                  </span>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginTop: "10px" }}>
+                    {lookupResults.map((r) => (
+                      <div
+                        key={r._id}
+                        style={{
+                          background: "var(--surface-soft)",
+                          border: "1px solid var(--edge)",
+                          padding: "12px",
+                          borderRadius: "8px",
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
                         }}
                       >
-                        View Pass
-                      </button>
-                    </div>
-                  ))}
+                        <div>
+                          <strong style={{ display: "block", fontSize: "0.92rem", color: "var(--text)" }}>
+                            {r.studentName} ({r.studentClass})
+                          </strong>
+                          <small style={{ color: "var(--muted)" }}>Pass: {r.registrationNumber}</small>
+                        </div>
+
+                        <button
+                          type="button"
+                          className="btn primary"
+                          style={{ minHeight: "34px", padding: "6px 14px", fontSize: "0.8rem" }}
+                          onClick={() => {
+                            setConfirmedDoc(r);
+                            setLookupOpen(false);
+                          }}
+                        >
+                          View Pass
+                        </button>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </main>
   );
 }
