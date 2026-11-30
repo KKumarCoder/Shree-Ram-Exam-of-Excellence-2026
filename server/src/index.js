@@ -13,9 +13,10 @@ import { validateEmailEnvironment } from "./services/email.js";
 import { startNotificationWorker } from "./services/notifications.js";
 import { startReminderWorker } from "./services/reminderScheduler.js";
 import { startCertificateWorker } from "./services/certificateWorker.js";
-import { OtpBucket, OtpLock, Challenge, Registration, MediaAsset, ReminderLog } from "./models/index.js";
+import { OtpBucket, OtpLock, Challenge, Registration, MediaAsset, ReminderLog, ExpoRegistration } from "./models/index.js";
 import publicRoutes, { webhook } from "./routes/public.js";
 import adminRoutes from "./routes/admin.js";
+import expoRoutes from "./routes/expo.js";
 import { isAllowedOrigin, isLocalDevOrigin } from "./utils/origin.js";
 const required = [
   "MONGODB_URI",
@@ -127,6 +128,7 @@ app.use("/api/admin", (req, res, next) => {
   next();
 });
 app.use("/api", limiter, publicRoutes);
+app.use("/api/expo", limiter, expoRoutes);
 app.use("/api/admin", adminRoutes);
 app.use((req, res) => res.status(404).json({ error: "Not found." }));
 app.use(errorHandler);
@@ -142,6 +144,7 @@ try {
     Registration.init(),
     MediaAsset.init(),
     ReminderLog.init(),
+    ExpoRegistration.init(),
   ]);
   startNotificationWorker();
   startReminderWorker();

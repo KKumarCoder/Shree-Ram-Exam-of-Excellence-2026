@@ -17,6 +17,7 @@ export function PortalMetadata({
       '/register': ['Registration', 'Start your secure student application.'],
       '/status': ['Application Status', 'Verify your guardian mobile to access application status and documents.'],
       '/exam-guide': ['Exam Guide', 'Prepare for the examination with school guidance.'],
+      '/shreeexpolive': ['Shree Expo 2027', 'Official registration and showcase for Shree Expo 2027 by Shree Ram Public School and ANVAYROBO.'],
       '/admin': ['Staff Portal', 'School staff administration.']
     }[pathname] || ['Page not found', 'Explore the official school examination portal.'];
     document.title = pathname === '/' ? `${brand.eventName} | Shree Ram Public School` : `${info[0]} | ${brand.eventName}`;

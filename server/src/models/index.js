@@ -543,6 +543,45 @@ export const OtpLock = model(
   }),
 );
 
+export const ExpoRegistration = model(
+  "ExpoRegistration",
+  new Schema(
+    {
+      registrationNumber: { type: String, unique: true, sparse: true, index: true },
+      studentName: { type: String, required: true, trim: true },
+      studentClass: { type: String, required: true, trim: true },
+      fatherName: { type: String, required: true, trim: true },
+      phone: { type: String, required: true, trim: true, index: true },
+      gender: {
+        type: String,
+        enum: ["MALE", "FEMALE", "OTHER"],
+        default: "MALE",
+        required: true,
+      },
+      address: { type: String, required: true, trim: true },
+      fee: { type: Number, default: 500 },
+      paymentMode: { type: String, default: "razorpay" },
+      paymentStatus: {
+        type: String,
+        enum: ["PENDING", "SUCCESS", "FAILED"],
+        default: "PENDING",
+        index: true,
+      },
+      razorpayOrderId: { type: String, default: null, index: true },
+      razorpayPaymentId: { type: String, default: null },
+      razorpaySignature: { type: String, default: null },
+      status: {
+        type: String,
+        enum: ["DRAFT", "CONFIRMED", "CANCELLED"],
+        default: "DRAFT",
+        index: true,
+      },
+      confirmedAt: { type: Date, default: null },
+    },
+    { timestamps: true }
+  )
+);
+
 // Stable, indexed ordering for paginated administrator lists.
 Registration.schema.index({ createdAt: -1, _id: -1 });
 Registration.schema.index({ status: 1, createdAt: -1, _id: -1 });

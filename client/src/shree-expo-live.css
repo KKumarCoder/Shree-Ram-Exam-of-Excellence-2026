@@ -1,0 +1,732 @@
+/* Shree Expo 2027 Theme & Styles */
+.expo-page {
+  min-height: 100vh;
+  background: radial-gradient(circle at 50% 10%, #0d1b2a 0%, #050a14 100%);
+  color: #f1f5f9;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  padding-bottom: 80px;
+}
+
+.expo-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 40px 20px 60px;
+  background: linear-gradient(180deg, rgba(2, 132, 199, 0.15) 0%, rgba(5, 10, 20, 0) 100%);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.15);
+}
+
+.expo-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+/* Badge bar */
+.expo-top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.expo-brand-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #38bdf8;
+  backdrop-filter: blur(8px);
+}
+
+.expo-brand-pill img {
+  height: 24px;
+  width: auto;
+}
+
+.expo-lookup-btn {
+  background: transparent;
+  border: 1px solid rgba(255, 205, 59, 0.4);
+  color: #ffcd3b;
+  padding: 7px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s ease;
+}
+
+.expo-lookup-btn:hover {
+  background: rgba(255, 205, 59, 0.1);
+  border-color: #ffcd3b;
+  transform: translateY(-1px);
+}
+
+/* Hero Content Grid */
+.expo-hero-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  gap: 36px;
+  align-items: center;
+}
+
+@media (max-width: 900px) {
+  .expo-hero-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.expo-hero-text h1 {
+  font-size: clamp(2.2rem, 5vw, 3.6rem);
+  font-weight: 900;
+  line-height: 1.1;
+  margin: 0 0 14px;
+  background: linear-gradient(135deg, #ffffff 30%, #38bdf8 80%, #ffcd3b 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  letter-spacing: -0.02em;
+}
+
+.expo-tagline {
+  font-size: clamp(1.1rem, 2.5vw, 1.4rem);
+  color: #94a3b8;
+  margin-bottom: 22px;
+  font-weight: 500;
+}
+
+.expo-tagline strong {
+  color: #38bdf8;
+}
+
+.expo-meta-ribbon {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.expo-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(30, 41, 59, 0.8);
+  border: 1px solid rgba(56, 189, 248, 0.2);
+  padding: 10px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  color: #e2e8f0;
+}
+
+.expo-meta-item.gold {
+  border-color: rgba(255, 205, 59, 0.4);
+  background: rgba(255, 205, 59, 0.08);
+  color: #ffcd3b;
+  font-weight: 700;
+}
+
+.expo-meta-item svg {
+  color: #38bdf8;
+}
+
+.expo-meta-item.gold svg {
+  color: #ffcd3b;
+}
+
+/* Poster Preview Card */
+.expo-poster-wrap {
+  position: relative;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 20px 50px -10px rgba(2, 132, 199, 0.4), 0 0 0 1px rgba(56, 189, 248, 0.25);
+  background: #0f172a;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.expo-poster-wrap:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 24px 60px -8px rgba(2, 132, 199, 0.5), 0 0 0 1px rgba(56, 189, 248, 0.4);
+}
+
+.expo-poster-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  object-fit: cover;
+}
+
+.expo-poster-badge {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  background: #ffcd3b;
+  color: #071b2f;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 6px 14px;
+  border-radius: 999px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Pillars Section */
+.expo-pillars {
+  padding: 40px 0 20px;
+}
+
+.expo-section-title {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.expo-section-title h2 {
+  font-size: clamp(1.6rem, 3.5vw, 2.2rem);
+  font-weight: 800;
+  margin: 0 0 8px;
+  color: #ffffff;
+}
+
+.expo-section-title p {
+  color: #94a3b8;
+  font-size: 15px;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.expo-pillar-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.expo-pillar-card {
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid rgba(56, 189, 248, 0.15);
+  border-radius: 16px;
+  padding: 24px 20px;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  backdrop-filter: blur(10px);
+  transition: all 0.25s ease;
+}
+
+.expo-pillar-card:hover {
+  background: rgba(30, 41, 59, 0.85);
+  border-color: rgba(56, 189, 248, 0.4);
+  transform: translateY(-2px);
+}
+
+.expo-pillar-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(2, 132, 199, 0.15);
+  color: #38bdf8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+}
+
+.expo-pillar-card h3 {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0 0 4px;
+  color: #ffffff;
+}
+
+.expo-pillar-card p {
+  font-size: 13px;
+  color: #94a3b8;
+  margin: 0;
+  line-height: 1.4;
+}
+
+/* Registration Form Card */
+.expo-form-section {
+  padding: 40px 0;
+}
+
+.expo-form-card {
+  max-width: 780px;
+  margin: 0 auto;
+  background: #0f172a;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  border-radius: 24px;
+  padding: 36px 32px;
+  box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.6), 0 0 35px rgba(2, 132, 199, 0.15);
+}
+
+@media (max-width: 600px) {
+  .expo-form-card {
+    padding: 24px 18px;
+  }
+}
+
+.expo-form-header {
+  border-bottom: 1px solid rgba(56, 189, 248, 0.15);
+  padding-bottom: 20px;
+  margin-bottom: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.expo-form-header h2 {
+  font-size: 24px;
+  font-weight: 800;
+  margin: 0 0 6px;
+  color: #ffffff;
+}
+
+.expo-form-header p {
+  margin: 0;
+  font-size: 14px;
+  color: #94a3b8;
+}
+
+.expo-fee-badge {
+  background: linear-gradient(135deg, #ffcd3b, #f59e0b);
+  color: #071b2f;
+  padding: 10px 18px;
+  border-radius: 14px;
+  text-align: right;
+  box-shadow: 0 6px 16px rgba(245, 158, 11, 0.3);
+}
+
+.expo-fee-badge span {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.expo-fee-badge strong {
+  display: block;
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+/* Fields Grid */
+.expo-fields-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+@media (max-width: 640px) {
+  .expo-fields-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.expo-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.expo-field.full {
+  grid-column: 1 / -1;
+}
+
+.expo-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #cbd5e1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.expo-label .req {
+  color: #f43f5e;
+}
+
+.expo-input,
+.expo-select,
+.expo-textarea {
+  background: #1e293b;
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 14px;
+  color: #ffffff;
+  outline: none;
+  transition: all 0.2s ease;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.expo-input:focus,
+.expo-select:focus,
+.expo-textarea:focus {
+  border-color: #38bdf8;
+  background: #1e293b;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+}
+
+.expo-input.has-error,
+.expo-select.has-error,
+.expo-textarea.has-error {
+  border-color: #f43f5e;
+}
+
+.expo-err-msg {
+  color: #f43f5e;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* Gender Selector */
+.expo-gender-options {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.expo-gender-btn {
+  background: #1e293b;
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  border-radius: 10px;
+  padding: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #94a3b8;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.2s ease;
+}
+
+.expo-gender-btn.active {
+  background: rgba(2, 132, 199, 0.2);
+  border-color: #38bdf8;
+  color: #38bdf8;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+}
+
+/* Payment Summary Box */
+.expo-pay-box {
+  background: rgba(2, 132, 199, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  border-radius: 16px;
+  padding: 20px;
+  margin: 24px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.expo-pay-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.expo-pay-info svg {
+  color: #38bdf8;
+}
+
+.expo-pay-info strong {
+  display: block;
+  font-size: 15px;
+  color: #ffffff;
+}
+
+.expo-pay-info small {
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.expo-pay-amount {
+  text-align: right;
+}
+
+.expo-pay-amount strong {
+  font-size: 24px;
+  font-weight: 900;
+  color: #ffcd3b;
+}
+
+.expo-pay-amount small {
+  display: block;
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+/* Submit Button */
+.expo-submit-btn {
+  width: 100%;
+  background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
+  border: none;
+  border-radius: 14px;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 700;
+  padding: 16px 24px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  box-shadow: 0 8px 24px rgba(37, 99, 235, 0.35);
+  transition: all 0.2s ease;
+}
+
+.expo-submit-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 28px rgba(37, 99, 235, 0.45);
+  background: linear-gradient(135deg, #0369a1 0%, #1d4ed8 100%);
+}
+
+.expo-submit-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Success Card / Official Pass */
+.expo-pass-card {
+  max-width: 680px;
+  margin: 0 auto;
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.5);
+  border: 2px solid #38bdf8;
+}
+
+.expo-pass-header {
+  background: linear-gradient(135deg, #071b2f 0%, #0369a1 100%);
+  color: #ffffff;
+  padding: 24px 28px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.expo-pass-school {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.expo-pass-school img {
+  height: 48px;
+  width: auto;
+}
+
+.expo-pass-school h3 {
+  font-size: 18px;
+  margin: 0 0 2px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.expo-pass-school span {
+  font-size: 12px;
+  color: #93c5fd;
+  text-transform: uppercase;
+}
+
+.expo-pass-id-badge {
+  background: #ffcd3b;
+  color: #071b2f;
+  padding: 8px 14px;
+  border-radius: 10px;
+  text-align: right;
+  font-weight: 800;
+}
+
+.expo-pass-id-badge small {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.expo-pass-id-badge strong {
+  font-size: 18px;
+}
+
+.expo-pass-body {
+  padding: 28px;
+}
+
+.expo-pass-title {
+  text-align: center;
+  border-bottom: 2px dashed #cbd5e1;
+  padding-bottom: 18px;
+  margin-bottom: 22px;
+}
+
+.expo-pass-title h2 {
+  font-size: 22px;
+  font-weight: 900;
+  color: #0369a1;
+  margin: 0 0 4px;
+}
+
+.expo-pass-title p {
+  color: #64748b;
+  margin: 0;
+  font-size: 13px;
+}
+
+.expo-pass-details-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.expo-pass-item label {
+  display: block;
+  font-size: 11px;
+  text-transform: uppercase;
+  color: #64748b;
+  font-weight: 700;
+  margin-bottom: 3px;
+}
+
+.expo-pass-item strong {
+  display: block;
+  font-size: 15px;
+  color: #0f172a;
+}
+
+.expo-pass-footer {
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+  padding: 16px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: #475569;
+}
+
+.expo-pass-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 24px;
+}
+
+.expo-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  border: none;
+  transition: all 0.2s ease;
+}
+
+.expo-action-btn.primary {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+.expo-action-btn.primary:hover {
+  background: #0369a1;
+}
+
+.expo-action-btn.secondary {
+  background: #1e293b;
+  color: #ffffff;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+}
+
+.expo-action-btn.secondary:hover {
+  background: #334155;
+}
+
+/* Modal for lookup */
+.expo-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 9999;
+  backdrop-filter: blur(6px);
+}
+
+.expo-modal-box {
+  background: #0f172a;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  border-radius: 20px;
+  max-width: 480px;
+  width: 100%;
+  padding: 28px;
+  position: relative;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+}
+
+.expo-modal-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  background: none;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.expo-modal-close:hover {
+  color: #ffffff;
+}
+
+/* Print Only Styles */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .expo-pass-card,
+  .expo-pass-card * {
+    visibility: visible;
+  }
+  .expo-pass-card {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0;
+    box-shadow: none;
+    border: 1px solid #000;
+  }
+  .expo-pass-actions,
+  .expo-hero,
+  .expo-pillars,
+  .expo-form-section,
+  .portal-header,
+  footer {
+    display: none !important;
+  }
+}

@@ -9,6 +9,7 @@ import { ExtraPage, PageMoreContent } from './ExtraPages.jsx';
 import { AboutPage, PrizesPage, ScholarshipsPage } from './SchoolPages.jsx';
 import { Register } from './Register.jsx';
 import { Status } from './Status.jsx';
+import { ShreeExpoLive } from './ShreeExpoLive.jsx';
 import { PortalMetadata } from './PortalMetadata.jsx';
 import { PortalHeader } from './PortalHeader.jsx';
 import { MotionEnhancements } from './MotionEnhancements.jsx';
@@ -181,6 +182,8 @@ export default function App() {
           }
         />
         <Route path="/status" element={<Status />} />
+        <Route path="/shreeexpolive" element={<ShreeExpoLive />} />
+        <Route path="/shreeexpo" element={<ShreeExpoLive />} />
         <Route path="/certificate" element={<Status />} />
         <Route path="/certificate/*" element={<Status />} />
         <Route
