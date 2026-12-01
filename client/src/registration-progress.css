@@ -3123,7 +3123,6 @@
 .shree-input.has-error,
 .shree-select.has-error {
   border-color: #EF4444 !important;
-  background-color: #FFFFFF !important;
 }
 
 .shree-input.has-error:focus,
@@ -3674,6 +3673,39 @@
   border-color: #0284C7 !important;
 }
 
+[data-theme="dark"] .shree-otp-msg {
+  color: #7DD3FC !important;
+}
+
+[data-theme="dark"] .shree-otp-msg strong {
+  color: #E0F2FE !important;
+}
+
+[data-theme="dark"] .shree-link-btn {
+  color: #38BDF8 !important;
+}
+
+[data-theme="dark"] .shree-verified-pill-box {
+  background: rgba(16, 185, 129, 0.14) !important;
+  border-color: rgba(52, 211, 153, 0.35) !important;
+}
+
+[data-theme="dark"] .shree-phone-val {
+  color: #6EE7B7 !important;
+}
+
+[data-theme="dark"] .shree-action-btn.secondary {
+  background: #1E293B !important;
+  border-color: #334155 !important;
+  color: #E2E8F0 !important;
+}
+
+[data-theme="dark"] .shree-cooldown-tag {
+  background: #1E293B !important;
+  border-color: #334155 !important;
+  color: #94A3B8 !important;
+}
+
 [data-theme="dark"] .shree-consent-box {
   background: #0F172A !important;
   border-color: #334155 !important;
@@ -3693,6 +3725,10 @@
 
 /* Responsive adjustments */
 @media (max-width: 640px) {
+  .registration-container {
+    padding-inline: 12px;
+  }
+
   .shree-form-header {
     flex-direction: column;
     text-align: center;
@@ -3709,7 +3745,7 @@
   }
 
   .shree-form-card {
-    padding: 20px 16px;
+    padding: 20px 14px;
   }
 
   .shree-grid-2 {
@@ -3717,9 +3753,44 @@
     gap: 16px;
   }
 
+  .shree-input-btn-group {
+    flex-wrap: wrap;
+  }
+
+  .shree-input-btn-group .shree-input {
+    min-width: 150px;
+  }
+
+  .shree-otp-card-top {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .shree-verified-pill-box {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
   .shree-submit-btn {
     width: 100%;
     justify-content: center;
+    min-height: 48px;
+  }
+}
+
+@media (max-width: 400px) {
+  .shree-input-btn-group .shree-action-btn,
+  .shree-input-btn-group .shree-cooldown-tag {
+    flex: 1 1 auto;
+  }
+
+  .shree-radio-group {
+    gap: 10px;
+  }
+
+  .shree-radio-pill {
+    padding: 8px 10px;
+    font-size: 0.85rem;
   }
 }
 

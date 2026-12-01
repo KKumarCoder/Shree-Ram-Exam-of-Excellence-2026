@@ -23,6 +23,7 @@ import {
 import { api, downloadBlob } from "./api.js";
 import { notify } from "./notifications.js";
 import { supportedClasses } from "./portalData.js";
+import { ResponsiveFilterSheet } from "./components/ResponsiveUI.jsx";
 import "./admin-records.css";
 
 const statuses = {
@@ -104,6 +105,7 @@ export function AdminRecords({
   const [reason, setReason] = useState("");
   const [selectedStudentDetail, setSelectedStudentDetail] = useState(null);
   const [detailLoading, setDetailLoading] = useState(null);
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
   const locks = useRef(new Set());
   const exportLock = useRef(false);
   const requestVersion = useRef(0);
@@ -303,15 +305,17 @@ export function AdminRecords({
       .then(({ data: result }) => {
         if (controller.signal.aborted || version !== requestVersion.current)
           return;
+        const items = Array.isArray(result?.items) ? result.items : [];
+        const total = Number(result?.total) || 0;
         const pages = Math.max(
           1,
-          result.pages || Math.ceil(result.total / filters.limit),
+          result?.pages || Math.ceil(total / filters.limit),
         );
         if (filters.page > pages) {
           setFilters((f) => ({ ...f, page: pages }));
           return;
         }
-        setData(result);
+        setData({ items, total, pages });
       })
       .catch((e) => {
         if (controller.signal.aborted || version !== requestVersion.current)
@@ -443,6 +447,258 @@ export function AdminRecords({
     1,
     data.pages || Math.ceil(data.total / filters.limit),
   );
+  const activeFilterCount = [
+    !payments && filters.status,
+    filters.studentClass,
+    !payments && filters.course,
+    filters.from,
+    filters.to,
+  ].filter(Boolean).length;
+
+  const filterControlsMarkup = (
+    <>
+      {!payments && (
+        <label>
+          <span>Status</span>
+          <select
+            value={filters.status}
+            onChange={(e) => change("status", e.target.value)}
+          >
+            <option value="">All statuses</option>
+            {statuses.registrations.map((status) => (
+              <option key={status} value={status}>
+                {labels[status]}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <label>
+        <span>Class</span>
+        <select
+          value={filters.studentClass}
+          onChange={(e) => {
+            const val = e.target.value;
+            change("studentClass", val);
+            if (val !== "11" && filters.course) {
+              change("course", "");
+            }
+          }}
+        >
+          <option value="">All classes</option>
+          {supportedClasses.map((studentClass) => (
+            <option key={studentClass} value={studentClass}>
+              Class {studentClass}
+            </option>
+          ))}
+        </select>
+      </label>
+      {!payments && (
+        <label>
+          <span>Stream / Course</span>
+          <select
+            value={filters.course}
+            onChange={(e) => change("course", e.target.value)}
+          >
+            <option value="">All streams</option>
+            <option value="PCM">PCM (Non-Med)</option>
+            <option value="PCB">PCB (Medical)</option>
+            <option value="ARTS">ARTS (Humanities)</option>
+            <option value="COMMERCE">COMMERCE</option>
+          </select>
+        </label>
+      )}
+      <label>
+        <span>From date (IST)</span>
+        <input
+          type="date"
+          value={filters.from}
+          max={filters.to || undefined}
+          onChange={(e) => change("from", e.target.value)}
+        />
+      </label>
+      <label>
+        <span>To date (IST)</span>
+        <input
+          type="date"
+          value={filters.to}
+          min={filters.from || undefined}
+          onChange={(e) => change("to", e.target.value)}
+        />
+      </label>
+    </>
+  );
+
+  const renderRecordActions = (record, student, id, processing, recovery) => (
+    <div className="record-actions">
+      {payments ? (
+        <>
+          {canPay && (
+            <button
+              type="button"
+              className="receipt-action"
+              disabled={!record.hasReceipt || !!actions[`receipt:${id}`]}
+              onClick={() => receipt(record)}
+            >
+              {actions[`receipt:${id}`] ? (
+                <Loader2 size={14} className="admin-spin" />
+              ) : (
+                <FileText size={14} />
+              )}{" "}
+              Receipt
+            </button>
+          )}
+          <button
+            type="button"
+            className="admin-action-btn view-btn"
+            disabled={
+              actions[`receipt:${id}`] ||
+              (record.status !== "PAID" && record.status !== "APPROVED")
+            }
+            onClick={() => receipt(record)}
+            title="View & Download Payment Receipt"
+            aria-label="Payment receipt"
+          >
+            {actions[`receipt:${id}`] ? (
+              <Loader2 size={15} className="admin-spin" />
+            ) : (
+              <FileText size={15} />
+            )}
+          </button>
+          {canPay && (record.status === "UNDER_REVIEW" || recovery) && (
+            <button
+              type="button"
+              className="admin-action-btn approve-btn"
+              disabled={!!processing || loading || !!error}
+              onClick={() => review(record, true)}
+              title={recovery ? "Retry confirmation" : "Approve payment"}
+              aria-label="Approve payment"
+            >
+              {processing === "approve" ? (
+                <Loader2 size={15} className="admin-spin" />
+              ) : (
+                <Check size={16} />
+              )}
+            </button>
+          )}
+          {canPay && record.status === "UNDER_REVIEW" && (
+            <button
+              type="button"
+              className="admin-action-btn reject-btn"
+              disabled={!!processing || loading || !!error}
+              onClick={() => {
+                setRejectTarget(record);
+                setReason("");
+              }}
+              title="Reject payment"
+              aria-label="Reject payment"
+            >
+              {processing === "reject" ? (
+                <Loader2 size={15} className="admin-spin" />
+              ) : (
+                <X size={16} />
+              )}
+            </button>
+          )}
+          {canPay && (
+            <button
+              type="button"
+              className="admin-action-btn edit-btn"
+              onClick={() => openEditPayment(record)}
+              title="Edit payment details (UTR, amount, status, note)"
+              aria-label="Edit payment"
+            >
+              <Edit2 size={15} />
+            </button>
+          )}
+          {canPay && (
+            <button
+              type="button"
+              className="admin-action-btn delete-btn"
+              onClick={() => setDeletePaymentTarget(record)}
+              title="Delete payment record"
+              aria-label="Delete payment"
+            >
+              <Trash2 size={15} />
+            </button>
+          )}
+        </>
+      ) : (
+        <div className="registration-actions">
+          <button
+            type="button"
+            className="admin-action-btn view-btn"
+            disabled={detailLoading === record.id}
+            onClick={() => viewStudentDetail(record.id)}
+            title="View student history & audit timeline"
+            aria-label="View history"
+          >
+            {detailLoading === record.id ? (
+              <Loader2 size={15} className="spin" />
+            ) : (
+              <Eye size={15} />
+            )}
+          </button>
+          {canPay &&
+            ["DRAFT", "OTP_VERIFIED", "PAYMENT_PENDING"].includes(record.status) &&
+            record.applicationStatus !== "approved" &&
+            record.applicationStatus !== "submitted" && (
+              <button
+                type="button"
+                className="admin-action-btn remind-btn"
+                disabled={actions[`remind:${record.id}`]}
+                onClick={() => sendReminder(record.id, record.studentName)}
+                title={`Send WhatsApp reminder (${record.reminderCount || 0}/3 sent)`}
+                aria-label="Send reminder"
+              >
+                {actions[`remind:${record.id}`] ? (
+                  <Loader2 size={15} className="admin-spin" />
+                ) : (
+                  <Bell size={15} />
+                )}
+              </button>
+            )}
+          {record.status === "CONFIRMED" && canExam && (
+            <button
+              type="button"
+              className="admin-action-btn pdf-btn"
+              onClick={() => onPdf(record.id)}
+              title="Download Admit Card PDF"
+              aria-label="Download Admit Card PDF"
+            >
+              <Download size={15} />
+            </button>
+          )}
+          {canPay && (
+            <button
+              type="button"
+              className="admin-action-btn edit-btn"
+              onClick={() => openEditRegistration(record)}
+              title="Edit student and guardian registration details"
+              aria-label="Edit registration"
+            >
+              <Edit2 size={15} />
+            </button>
+          )}
+          {canPay && (
+            <button
+              type="button"
+              className="admin-action-btn delete-btn"
+              onClick={() => {
+                setDeleteRegistrationTarget(record);
+                setDeleteReason("");
+              }}
+              title="Permanently delete registration"
+              aria-label="Delete registration"
+            >
+              <Trash2 size={15} />
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <section
       className="admin-panel records-panel"
@@ -505,85 +761,47 @@ export function AdminRecords({
             </button>
           </div>
         </label>
-        {!payments && (
-          <label>
-            <span>Status</span>
-            <select
-              value={filters.status}
-              onChange={(e) => change("status", e.target.value)}
-            >
-              <option value="">All statuses</option>
-              {statuses.registrations.map((status) => (
-                <option key={status} value={status}>
-                  {labels[status]}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        <label>
-          <span>Class</span>
-          <select
-            value={filters.studentClass}
-            onChange={(e) => {
-              const val = e.target.value;
-              change("studentClass", val);
-              if (val !== "11" && filters.course) {
-                change("course", "");
-              }
+        <div className="resp-filter-desktop-bar">
+          {filterControlsMarkup}
+          <button
+            type="button"
+            className="btn light records-reset"
+            onClick={() => {
+              setFilters(initialFilters);
+              setSearch("");
             }}
           >
-            <option value="">All classes</option>
-            {supportedClasses.map((studentClass) => (
-              <option key={studentClass} value={studentClass}>
-                Class {studentClass}
-              </option>
-            ))}
-          </select>
-        </label>
-        {!payments && (
-          <label>
-            <span>Stream / Course</span>
-            <select
-              value={filters.course}
-              onChange={(e) => change("course", e.target.value)}
+            <SlidersHorizontal size={15} /> Reset
+          </button>
+        </div>
+        <div className="resp-filter-mobile-bar">
+          <ResponsiveFilterSheet
+            open={filterSheetOpen}
+            onOpen={() => setFilterSheetOpen(true)}
+            onClose={() => setFilterSheetOpen(false)}
+            activeCount={activeFilterCount}
+            title={payments ? "Filter Payments" : "Filter Registrations"}
+            onReset={() => {
+              setFilters(initialFilters);
+              setSearch("");
+            }}
+          >
+            {filterControlsMarkup}
+          </ResponsiveFilterSheet>
+          {activeFilterCount > 0 && (
+            <button
+              type="button"
+              className="btn light"
+              style={{ minHeight: "42px", fontSize: "0.8rem" }}
+              onClick={() => {
+                setFilters(initialFilters);
+                setSearch("");
+              }}
             >
-              <option value="">All streams</option>
-              <option value="PCM">PCM (Non-Med)</option>
-              <option value="PCB">PCB (Medical)</option>
-              <option value="ARTS">ARTS (Humanities)</option>
-              <option value="COMMERCE">COMMERCE</option>
-            </select>
-          </label>
-        )}
-        <label>
-          <span>From date (IST)</span>
-          <input
-            type="date"
-            value={filters.from}
-            max={filters.to || undefined}
-            onChange={(e) => change("from", e.target.value)}
-          />
-        </label>
-        <label>
-          <span>To date (IST)</span>
-          <input
-            type="date"
-            value={filters.to}
-            min={filters.from || undefined}
-            onChange={(e) => change("to", e.target.value)}
-          />
-        </label>
-        <button
-          type="button"
-          className="btn light records-reset"
-          onClick={() => {
-            setFilters(initialFilters);
-            setSearch("");
-          }}
-        >
-          <SlidersHorizontal size={15} /> Reset
-        </button>
+              Clear filters ({activeFilterCount})
+            </button>
+          )}
+        </div>
       </form>
       <div className="records-toolbar">
         <span>
@@ -625,7 +843,7 @@ export function AdminRecords({
           </button>
         </div>
       )}
-      <div className="table-scroll records-table" aria-busy={loading}>
+      <div className="table-scroll records-table resp-desktop-only" aria-busy={loading}>
         <table>
           <thead>
             <tr>
@@ -690,9 +908,9 @@ export function AdminRecords({
                               fontWeight: 700,
                               padding: "1px 6px",
                               borderRadius: "4px",
-                              background: "#E0F2FE",
-                              color: "#0369A1",
-                              border: "1px solid #BAE6FD",
+                              background: "var(--info-bg, #E0F2FE)",
+                              color: "var(--info-fg, #0369A1)",
+                              border: "1px solid var(--info-border, #BAE6FD)",
                             }}
                           >
                             Razorpay
@@ -715,11 +933,11 @@ export function AdminRecords({
                               style={{
                                 fontFamily: "ui-monospace, monospace",
                                 fontSize: "0.72rem",
-                                background: "#EFF6FF",
-                                color: "#1D4ED8",
+                                background: "var(--info-bg, #EFF6FF)",
+                                color: "var(--info-fg, #1D4ED8)",
                                 padding: "2px 6px",
                                 borderRadius: "4px",
-                                border: "1px solid #BFDBFE",
+                                border: "1px solid var(--info-border, #BFDBFE)",
                                 display: "inline-block",
                                 fontWeight: 600,
                               }}
@@ -747,28 +965,28 @@ export function AdminRecords({
                                   letterSpacing: "0.02em",
                                   background:
                                     student.course === "PCM"
-                                      ? "#E0F2FE"
+                                      ? "var(--info-bg, #E0F2FE)"
                                       : student.course === "PCB"
-                                      ? "#DCFCE7"
+                                      ? "var(--success-bg, #DCFCE7)"
                                       : student.course === "ARTS"
-                                      ? "#FEF3C7"
-                                      : "#F3E8FF",
+                                      ? "var(--warn-bg, #FEF3C7)"
+                                      : "var(--erp-purple-pastel, #F3E8FF)",
                                   color:
                                     student.course === "PCM"
-                                      ? "#0369A1"
+                                      ? "var(--info-fg, #0369A1)"
                                       : student.course === "PCB"
-                                      ? "#15803D"
+                                      ? "var(--success-fg, #15803D)"
                                       : student.course === "ARTS"
-                                      ? "#B45309"
-                                      : "#6B21A8",
+                                      ? "var(--warn-fg, #B45309)"
+                                      : "#a855f7",
                                   border:
                                     student.course === "PCM"
-                                      ? "1px solid #BAE6FD"
+                                      ? "1px solid var(--info-border, #BAE6FD)"
                                       : student.course === "PCB"
-                                      ? "1px solid #BBF7D0"
+                                      ? "1px solid var(--success-border, #BBF7D0)"
                                       : student.course === "ARTS"
-                                      ? "1px solid #FDE68A"
-                                      : "1px solid #E9D5FF",
+                                      ? "1px solid var(--warn-border, #FDE68A)"
+                                      : "1px solid rgba(168, 85, 247, 0.35)",
                                 }}
                               >
                                 {student.course}
@@ -777,7 +995,7 @@ export function AdminRecords({
                               <span
                                 style={{
                                   fontSize: "0.68rem",
-                                  color: "#94A3B8",
+                                  color: "var(--muted)",
                                   fontStyle: "italic",
                                 }}
                               >
@@ -797,190 +1015,7 @@ export function AdminRecords({
                     <Badge status={record.status} />
                     {recovery && <small>Confirmation incomplete</small>}
                   </td>
-                  <td>
-                    <div className="record-actions">
-                      {payments ? (
-                        <>
-                          {canPay && (
-                            <button
-                              className="receipt-action"
-                              disabled={
-                                !record.hasReceipt || !!actions[`receipt:${id}`]
-                              }
-                              onClick={() => receipt(record)}
-                            >
-                              {actions[`receipt:${id}`] ? (
-                                <Loader2 size={14} className="admin-spin" />
-                              ) : (
-                                <FileText size={14} />
-                              )}{" "}
-                              Receipt
-                            </button>
-                          )}
-                          {actions[`receipt:${id}`] ? (
-                            <button
-                              type="button"
-                              className="admin-action-btn view-btn"
-                              disabled
-                              title="Generating receipt…"
-                              aria-label="Generating receipt"
-                            >
-                              <Loader2 size={15} className="admin-spin" />
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              className="admin-action-btn view-btn"
-                              disabled={
-                                actions[`receipt:${id}`] ||
-                                (record.status !== "PAID" &&
-                                  record.status !== "APPROVED")
-                              }
-                              onClick={() => receipt(record)}
-                              title="View & Download Payment Receipt"
-                              aria-label="Payment receipt"
-                            >
-                              <FileText size={15} />
-                            </button>
-                          )}
-                          {canPay &&
-                            (record.status === "UNDER_REVIEW" || recovery) && (
-                              <button
-                                type="button"
-                                className="admin-action-btn approve-btn"
-                                disabled={!!processing || loading || !!error}
-                                onClick={() => review(record, true)}
-                                title={recovery ? "Retry confirmation" : "Approve payment"}
-                                aria-label="Approve payment"
-                              >
-                                {processing === "approve" ? (
-                                  <Loader2 size={15} className="admin-spin" />
-                                ) : (
-                                  <Check size={16} />
-                                )}
-                              </button>
-                            )}
-                          {canPay && record.status === "UNDER_REVIEW" && (
-                            <button
-                              type="button"
-                              className="admin-action-btn reject-btn"
-                              disabled={!!processing || loading || !!error}
-                              onClick={() => {
-                                setRejectTarget(record);
-                                setReason("");
-                              }}
-                              title="Reject payment"
-                              aria-label="Reject payment"
-                            >
-                              {processing === "reject" ? (
-                                <Loader2 size={15} className="admin-spin" />
-                              ) : (
-                                <X size={16} />
-                              )}
-                            </button>
-                          )}
-                          {canPay && (
-                            <button
-                              type="button"
-                              className="admin-action-btn edit-btn"
-                              onClick={() => openEditPayment(record)}
-                              title="Edit payment details (UTR, amount, status, note)"
-                              aria-label="Edit payment"
-                            >
-                              <Edit2 size={15} />
-                            </button>
-                          )}
-                          {canPay && (
-                            <button
-                              type="button"
-                              className="admin-action-btn delete-btn"
-                              onClick={() => setDeletePaymentTarget(record)}
-                              title="Delete payment record"
-                              aria-label="Delete payment"
-                            >
-                              <Trash2 size={15} />
-                            </button>
-                          )}
-                        </>
-                      ) : (
-                        <div className="registration-actions">
-                          <button
-                            type="button"
-                            className="admin-action-btn view-btn"
-                            disabled={detailLoading === record.id}
-                            onClick={() => viewStudentDetail(record.id)}
-                            title="View student history & audit timeline"
-                            aria-label="View history"
-                          >
-                            {detailLoading === record.id ? (
-                              <Loader2 size={15} className="spin" />
-                            ) : (
-                              <Eye size={15} />
-                            )}
-                          </button>
-                          {canPay &&
-                            ["DRAFT", "OTP_VERIFIED", "PAYMENT_PENDING"].includes(
-                              record.status,
-                            ) &&
-                            record.applicationStatus !== "approved" &&
-                            record.applicationStatus !== "submitted" && (
-                              <button
-                                type="button"
-                                className="admin-action-btn remind-btn"
-                                disabled={actions[`remind:${record.id}`]}
-                                onClick={() =>
-                                  sendReminder(record.id, record.studentName)
-                                }
-                                title={`Send WhatsApp reminder (${record.reminderCount || 0}/3 sent)`}
-                                aria-label="Send reminder"
-                              >
-                                {actions[`remind:${record.id}`] ? (
-                                  <Loader2 size={15} className="admin-spin" />
-                                ) : (
-                                  <Bell size={15} />
-                                )}
-                              </button>
-                            )}
-                          {record.status === "CONFIRMED" && canExam && (
-                            <button
-                              type="button"
-                              className="admin-action-btn pdf-btn"
-                              onClick={() => onPdf(record.id)}
-                              title="Download Admit Card PDF"
-                              aria-label="Download Admit Card PDF"
-                            >
-                              <Download size={15} />
-                            </button>
-                          )}
-                          {canPay && (
-                            <button
-                              type="button"
-                              className="admin-action-btn edit-btn"
-                              onClick={() => openEditRegistration(record)}
-                              title="Edit student and guardian registration details"
-                              aria-label="Edit registration"
-                            >
-                              <Edit2 size={15} />
-                            </button>
-                          )}
-                          {canPay && (
-                            <button
-                              type="button"
-                              className="admin-action-btn delete-btn"
-                              onClick={() => {
-                                setDeleteRegistrationTarget(record);
-                                setDeleteReason("");
-                              }}
-                              title="Permanently delete registration"
-                              aria-label="Delete registration"
-                            >
-                              <Trash2 size={15} />
-                            </button>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  </td>
+                  <td>{renderRecordActions(record, student, id, processing, recovery)}</td>
                 </tr>
               );
             })}
@@ -1001,6 +1036,110 @@ export function AdminRecords({
                 ? "Try a different search or reset your filters."
                 : "Please wait or use Retry above."}
             </p>
+          </div>
+        )}
+      </div>
+
+      {/* Mobile Cards View (<= 767px) */}
+      <div className="resp-mobile-only" aria-busy={loading} style={{ marginTop: "12px" }}>
+        {!data.items.length ? (
+          <div className="records-empty">
+            <Search size={28} />
+            <strong>
+              {loading
+                ? "Loading records…"
+                : error
+                  ? "Records unavailable"
+                  : "No matching records"}
+            </strong>
+            <p>
+              {!loading && !error
+                ? "Try a different search or reset your filters."
+                : "Please wait or use Retry above."}
+            </p>
+          </div>
+        ) : (
+          <div className="resp-card-list">
+            {data.items.map((record) => {
+              const student = payments ? record.registrationId : record;
+              const id = payments ? record._id : record.id;
+              const processing = actions[id];
+              const recovery =
+                payments &&
+                record.status === "PAID" &&
+                student?.status !== "CONFIRMED";
+              return (
+                <article
+                  key={id}
+                  className={`resp-record-card ${processing ? "row-processing" : ""}`}
+                >
+                  <div className="resp-record-card-head">
+                    <div>
+                      <h4 className="resp-record-card-title">
+                        {student?.studentName || "Student unavailable"}
+                      </h4>
+                      <span className="resp-record-card-sub">
+                        {payments
+                          ? `Class ${student?.studentClass || "—"} · ${student?.applicationRef || "—"}`
+                          : student.guardianName}
+                      </span>
+                    </div>
+                    <Badge status={record.status} />
+                  </div>
+                  <div className="resp-record-card-meta">
+                    {payments ? (
+                      <>
+                        <div className="resp-record-meta-item">
+                          <span>Amount</span>
+                          <strong>₹{Number(record.amount).toLocaleString("en-IN")}</strong>
+                        </div>
+                        <div className="resp-record-meta-item">
+                          <span>Submitted</span>
+                          <strong>{dateLabel(record.createdAt)}</strong>
+                        </div>
+                        <div className="resp-record-meta-item" style={{ gridColumn: "1 / -1" }}>
+                          <span>Transaction / UTR</span>
+                          <strong>{record.utr || record.providerPaymentId || "—"}</strong>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="resp-record-meta-item">
+                          <span>Reference</span>
+                          <strong>{student.registrationNumber || student.applicationRef}</strong>
+                        </div>
+                        <div className="resp-record-meta-item">
+                          <span>Class</span>
+                          <strong>
+                            Class {student.studentClass}
+                            {student.studentClass === "11" && student.course
+                              ? ` (${student.course})`
+                              : ""}
+                          </strong>
+                        </div>
+                        <div className="resp-record-meta-item">
+                          <span>Contact</span>
+                          <strong>{student.guardianPhone}</strong>
+                        </div>
+                        <div className="resp-record-meta-item">
+                          <span>Registered</span>
+                          <strong>{dateLabel(student.createdAt)}</strong>
+                        </div>
+                        {student.paymentUtr && (
+                          <div className="resp-record-meta-item" style={{ gridColumn: "1 / -1" }}>
+                            <span>Payment UTR</span>
+                            <strong>{student.paymentUtr}</strong>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                  <div className="resp-record-card-actions">
+                    {renderRecordActions(record, student, id, processing, recovery)}
+                  </div>
+                </article>
+              );
+            })}
           </div>
         )}
       </div>
@@ -1374,9 +1513,9 @@ export function AdminRecords({
                       <thead>
                         <tr
                           style={{
-                            background: "#f8fafc",
+                            background: "var(--erp-surface-soft, var(--surface-soft))",
                             textAlign: "left",
-                            borderBottom: "1px solid #e2e8f0",
+                            borderBottom: "1px solid var(--erp-border, var(--edge))",
                           }}
                         >
                           <th style={{ padding: "8px 10px" }}>Attempt</th>
@@ -1393,7 +1532,7 @@ export function AdminRecords({
                         {selectedStudentDetail.reminderLogs.map((log, i) => (
                           <tr
                             key={log._id || i}
-                            style={{ borderBottom: "1px solid #f1f5f9" }}
+                            style={{ borderBottom: "1px solid var(--erp-border, var(--edge))" }}
                           >
                             <td
                               style={{
@@ -1415,16 +1554,16 @@ export function AdminRecords({
                                   fontWeight: "700",
                                   background:
                                     log.status === "SENT"
-                                      ? "#dcfce7"
+                                      ? "var(--success-bg, #dcfce7)"
                                       : log.status === "FAILED"
-                                        ? "#fee2e2"
-                                        : "#fef3c7",
+                                        ? "var(--danger-bg, #fee2e2)"
+                                        : "var(--warn-bg, #fef3c7)",
                                   color:
                                     log.status === "SENT"
-                                      ? "#15803d"
+                                      ? "var(--success-fg, #15803d)"
                                       : log.status === "FAILED"
-                                        ? "#b91c1c"
-                                        : "#b45309",
+                                        ? "var(--danger-fg, #b91c1c)"
+                                        : "var(--warn-fg, #b45309)",
                                 }}
                               >
                                 {log.status}

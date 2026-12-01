@@ -501,7 +501,8 @@ export function Admin() {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="srpskanhra2012@gmail.com"
                 style={{
-                  background: "#FFFFFF",
+                  background: "var(--erp-surface-soft)",
+                  color: "var(--erp-text-primary)",
                   padding: "12px 14px",
                   borderRadius: "var(--erp-radius-input)",
                 }}
@@ -517,7 +518,8 @@ export function Admin() {
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter admin password"
                 style={{
-                  background: "#FFFFFF",
+                  background: "var(--erp-surface-soft)",
+                  color: "var(--erp-text-primary)",
                   padding: "12px 14px",
                   borderRadius: "var(--erp-radius-input)",
                 }}
@@ -793,6 +795,7 @@ export function Admin() {
               <div
                 id="admin-qr-reader"
                 style={{
+                  width: "100%",
                   maxWidth: "420px",
                   margin: "0 auto 20px",
                   borderRadius: "var(--erp-radius-card-sm)",

@@ -483,8 +483,8 @@ export function Status() {
                       style={{
                         marginTop: "16px",
                         padding: "16px",
-                        background: "var(--surface-soft, #f8fafc)",
-                        border: "1.5px solid #0284c7",
+                        background: "var(--info-bg, var(--surface-soft))",
+                        border: "1.5px solid var(--info-border, #0284c7)",
                         borderRadius: "12px",
                       }}
                     >
@@ -493,7 +493,7 @@ export function Status() {
                           display: "flex",
                           alignItems: "center",
                           gap: "8px",
-                          color: "#0369a1",
+                          color: "var(--info-fg, #0369a1)",
                           fontWeight: 700,
                           fontSize: "14px",
                         }}
@@ -504,7 +504,7 @@ export function Status() {
                         style={{
                           margin: "8px 0 14px",
                           fontSize: "13px",
-                          color: "var(--text-muted, #475569)",
+                          color: "var(--muted)",
                           lineHeight: 1.5,
                         }}
                       >
@@ -514,17 +514,7 @@ export function Status() {
                       </p>
                       <button
                         type="button"
-                        className="btn wide"
-                        style={{
-                          background: "#0e4b66",
-                          color: "#ffffff",
-                          borderColor: "#0e4b66",
-                          fontWeight: 600,
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          gap: "8px",
-                        }}
+                        className="btn primary wide"
                         disabled={busy}
                         onClick={downloadCertificate}
                       >
@@ -549,21 +539,12 @@ export function Status() {
                     <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginTop: "14px" }}>
                       <button
                         type="button"
-                        className="btn primary wide"
+                        className="btn gold wide"
                         style={{
-                          background: "#073657",
-                          color: "#ffffff",
-                          fontWeight: 700,
+                          fontWeight: 800,
                           fontSize: "15px",
                           padding: "14px 20px",
-                          borderRadius: "10px",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          gap: "8px",
-                          boxShadow: "0 4px 14px rgba(7, 54, 87, 0.25)",
-                          border: "none",
-                          cursor: "pointer",
+                          borderRadius: "12px",
                         }}
                         disabled={busy}
                         onClick={payNow}
@@ -577,7 +558,6 @@ export function Status() {
                         style={{
                           fontSize: "13px",
                           padding: "10px 14px",
-                          color: "#64748b",
                         }}
                         onClick={() => {
                           if (draftToken) {

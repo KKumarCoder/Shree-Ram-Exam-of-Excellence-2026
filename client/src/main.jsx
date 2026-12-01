@@ -11,6 +11,7 @@ import "./portal.css";
 import "./portal-header.css";
 import "./public-polish.css";
 import "./notifications.css";
+import "./responsive-system.css";
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <BrowserRouter>

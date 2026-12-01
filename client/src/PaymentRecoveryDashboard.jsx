@@ -339,7 +339,7 @@ export function PaymentRecoveryDashboard({ canPay, onViewDetail, refreshKey }) {
       </div>
 
       {/* Main Table of Incomplete Registrations */}
-      <div className="records-table-shell">
+      <div className="records-table-shell resp-desktop-only">
         <table className="records-table">
           <thead>
             <tr>
@@ -484,6 +484,105 @@ export function PaymentRecoveryDashboard({ canPay, onViewDetail, refreshKey }) {
             <p>All students in this criteria have either completed registration or have no pending reminders.</p>
           </div>
         ) : null}
+      </div>
+
+      {/* Mobile Cards View (<= 767px) */}
+      <div className="resp-mobile-only" style={{ marginTop: "12px" }}>
+        {loading ? (
+          <div className="records-empty">
+            <Loader2 size={28} className="admin-spin" />
+            <p>Scanning incomplete registrations…</p>
+          </div>
+        ) : error ? (
+          <div className="records-empty">
+            <AlertCircle size={28} color="var(--danger-fg, #b82d40)" />
+            <p>{error}</p>
+          </div>
+        ) : items.length === 0 ? (
+          <div className="records-empty">
+            <CheckCircle size={32} color="var(--accent)" />
+            <strong>No Incomplete Registrations Matching Filter</strong>
+            <p>All students in this criteria have either completed registration or have no pending reminders.</p>
+          </div>
+        ) : (
+          <div className="resp-card-list">
+            {items.map((reg) => {
+              const isVerified =
+                reg.verificationStatus === "verified" ||
+                reg.verified ||
+                reg.status === "OTP_VERIFIED";
+              const reminderCount = reg.reminderCount || 0;
+              const hasEvidence =
+                reg.status === "PAYMENT_UNDER_VERIFICATION" ||
+                reg.applicationStatus === "submitted" ||
+                reg.paymentStatus === "under_review";
+
+              return (
+                <article key={reg.id} className="resp-record-card">
+                  <div className="resp-record-card-head">
+                    <div>
+                      <h4 className="resp-record-card-title">{reg.studentName}</h4>
+                      <span className="resp-record-card-sub">
+                        {reg.applicationRef} · Class {reg.studentClass}
+                      </span>
+                    </div>
+                    {isVerified ? (
+                      <span className="review-badge state-approved">OTP Verified</span>
+                    ) : (
+                      <span className="review-badge state-under_review">OTP Pending</span>
+                    )}
+                  </div>
+                  <div className="resp-record-card-meta">
+                    <div className="resp-record-meta-item">
+                      <span>Phone</span>
+                      <strong>{reg.guardianPhone}</strong>
+                    </div>
+                    <div className="resp-record-meta-item">
+                      <span>Reminders</span>
+                      <strong>{reminderCount} / 3 sent</strong>
+                    </div>
+                    <div className="resp-record-meta-item">
+                      <span>Last Sent</span>
+                      <strong>{reg.reminderLastSentAt ? dateLabel(reg.reminderLastSentAt) : "Never"}</strong>
+                    </div>
+                    <div className="resp-record-meta-item">
+                      <span>Payment</span>
+                      <strong>{hasEvidence ? "Under Review" : "Pending (No UTR)"}</strong>
+                    </div>
+                  </div>
+                  <div className="resp-record-card-actions">
+                    <button
+                      type="button"
+                      className="erp-btn-soft"
+                      style={{ flex: 1, justifyContent: "center", padding: "8px 10px", fontSize: "0.8rem" }}
+                      onClick={() =>
+                        onViewDetail ? onViewDetail(reg.id) : viewStudentDetail(reg.id)
+                      }
+                    >
+                      <Eye size={14} /> View History
+                    </button>
+                    {canPay && !hasEvidence && (
+                      <button
+                        type="button"
+                        className="erp-btn-cta"
+                        style={{ flex: 1, justifyContent: "center", padding: "8px 10px", fontSize: "0.8rem" }}
+                        disabled={actions[`remind:${reg.id}`]}
+                        onClick={() => sendManualReminder(reg.id, reg.studentName)}
+                      >
+                        {actions[`remind:${reg.id}`] ? (
+                          <Loader2 size={14} className="admin-spin" />
+                        ) : (
+                          <Bell size={14} />
+                        )}
+                        Remind ({reminderCount}/3)
+                      </button>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Pagination Footer */}

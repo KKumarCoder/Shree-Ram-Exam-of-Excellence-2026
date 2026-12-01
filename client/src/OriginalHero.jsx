@@ -26,12 +26,12 @@ export function OriginalHero({ settings }) {
             <span /> A BIG STAGE FOR BRIGHT MINDS
           </span>
           <h1 id="olympiad-title">
-            Every student has
+            Every student has{" "}
             <br />
             something <em>extraordinary.</em>
           </h1>
           <p>
-            Let yours shine with the
+            Let yours shine with the{" "}
             <br />
             <strong>{brand.eventName}.</strong>
           </p>

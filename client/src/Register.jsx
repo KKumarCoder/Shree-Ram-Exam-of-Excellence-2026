@@ -1023,9 +1023,13 @@ export function Register({ settings, loading, settingsError, reloadSettings }) {
         {settingsError && (
           <div
             className="gov-instructions-card"
-            style={{ borderLeftColor: "#DC2626", background: "#FEF2F2", marginBottom: "16px" }}
+            style={{
+              borderLeftColor: "var(--danger-fg, #DC2626)",
+              background: "var(--danger-bg, #FEF2F2)",
+              marginBottom: "16px",
+            }}
           >
-            <div className="gov-instructions-head" style={{ color: "#DC2626" }}>
+            <div className="gov-instructions-head" style={{ color: "var(--danger-fg, #DC2626)" }}>
               <AlertCircle size={16} />
               <span>{settingsError}</span>
             </div>
@@ -1657,9 +1661,9 @@ export function Register({ settings, loading, settingsError, reloadSettings }) {
               <div
                 className="gov-review-notice-box"
                 style={{
-                  background: "#ECFDF5",
-                  borderColor: "#A7F3D0",
-                  color: "#065F46",
+                  background: "var(--success-bg, #ECFDF5)",
+                  borderColor: "var(--success-border, #A7F3D0)",
+                  color: "var(--success-fg, #065F46)",
                 }}
               >
                 <div
@@ -1668,10 +1672,10 @@ export function Register({ settings, loading, settingsError, reloadSettings }) {
                 >
                   ✓ {"Registration Confirmed"}
                 </div>
-                <strong style={{ color: "#065F46" }}>
+                <strong style={{ color: "var(--success-fg, #065F46)" }}>
                   {"Payment Verified & Official Admit Card Issued Successfully!"}
                 </strong>
-                <p style={{ color: "#047857" }}>
+                <p style={{ color: "var(--success-fg, #047857)" }}>
                   {"Your permanent registration number has been assigned. You can now download your Admit Card and Payment Receipt below."}
                 </p>
               </div>
@@ -1928,7 +1932,7 @@ export function Register({ settings, loading, settingsError, reloadSettings }) {
                   onSubmit={handleResumeVerify}
                   className="gov-modal-body"
                 >
-                  <p style={{ margin: 0, fontSize: "0.88rem", color: "#475569" }}>
+                  <p style={{ margin: 0, fontSize: "0.88rem", color: "var(--muted)" }}>
                     {t.resumeOtpSub(resumeMaskedEmail)}
                   </p>
                   <div className="gov-field-group">
@@ -1973,16 +1977,16 @@ export function Register({ settings, loading, settingsError, reloadSettings }) {
                 >
                   <div
                     style={{
-                      background: "#F8FAFC",
-                      border: "1px solid #E2E8F0",
+                      background: "var(--surface-soft, #F8FAFC)",
+                      border: "1px solid var(--edge, #E2E8F0)",
                       padding: "12px 14px",
                       borderRadius: "8px",
                     }}
                   >
-                    <strong style={{ color: "#193651", display: "block" }}>
+                    <strong style={{ color: "var(--text, #193651)", display: "block" }}>
                       {recoveryAppRef}
                     </strong>
-                    <p style={{ margin: "4px 0 0", fontSize: "0.82rem", color: "#64748B" }}>
+                    <p style={{ margin: "4px 0 0", fontSize: "0.82rem", color: "var(--muted, #64748B)" }}>
                       {t.resumeOtpSub(resumeMaskedEmail)}
                     </p>
                   </div>
@@ -2023,7 +2027,7 @@ export function Register({ settings, loading, settingsError, reloadSettings }) {
               {/* Step 3: Multiple Siblings Application Picker */}
               {resumeStep === "select" && (
                 <div className="gov-modal-body">
-                  <p style={{ margin: 0, fontSize: "0.88rem", color: "#475569" }}>
+                  <p style={{ margin: 0, fontSize: "0.88rem", color: "var(--muted)" }}>
                     {t.resumeSelectDesc}
                   </p>
                   <div

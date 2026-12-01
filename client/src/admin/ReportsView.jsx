@@ -49,7 +49,7 @@ export function ReportsView({ stats }) {
         </div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "22px" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(280px, 100%), 1fr))", gap: "18px" }}>
         {/* Report 1: Student Registrations Master Directory */}
         <div className="erp-panel-card" style={{ display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
           <div>
@@ -71,7 +71,7 @@ export function ReportsView({ stats }) {
             </p>
           </div>
 
-          <div style={{ display: "flex", gap: "8px", borderTop: "1px solid var(--erp-border)", paddingTop: "16px" }}>
+          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", borderTop: "1px solid var(--erp-border)", paddingTop: "16px" }}>
             {["xlsx", "csv", "pdf"].map((fmt) => {
               const isBusy = exporting === `registrations:${fmt}`;
               return (
@@ -112,7 +112,7 @@ export function ReportsView({ stats }) {
             </p>
           </div>
 
-          <div style={{ display: "flex", gap: "8px", borderTop: "1px solid var(--erp-border)", paddingTop: "16px" }}>
+          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", borderTop: "1px solid var(--erp-border)", paddingTop: "16px" }}>
             {["xlsx", "csv", "pdf"].map((fmt) => {
               const isBusy = exporting === `payments:${fmt}`;
               return (
@@ -153,7 +153,7 @@ export function ReportsView({ stats }) {
             </p>
           </div>
 
-          <div style={{ display: "flex", gap: "8px", borderTop: "1px solid var(--erp-border)", paddingTop: "16px" }}>
+          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", borderTop: "1px solid var(--erp-border)", paddingTop: "16px" }}>
             {["xlsx", "pdf"].map((fmt) => {
               const isBusy = exporting === `attendance:${fmt}`;
               return (

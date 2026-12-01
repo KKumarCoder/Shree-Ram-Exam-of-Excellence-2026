@@ -84,7 +84,7 @@ export function ReminderCenterView({ canSet, onNavigateToRecovery, refreshKey })
           </p>
         </div>
 
-        <div style={{ display: "flex", gap: "10px" }}>
+        <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
           <button
             type="button"
             className="erp-btn-cta"
@@ -113,25 +113,26 @@ export function ReminderCenterView({ canSet, onNavigateToRecovery, refreshKey })
           alignItems: "center",
           flexWrap: "wrap",
           gap: "14px",
-          background: settingsData?.enabled ? "#f0fdf4" : "#fefce8",
+          background: settingsData?.enabled ? "var(--success-bg, #f0fdf4)" : "var(--warn-bg, #fefce8)",
           border: settingsData?.enabled
-            ? "1px solid #bbf7d0"
-            : "1px solid #fef08a",
+            ? "1px solid var(--success-border, #bbf7d0)"
+            : "1px solid var(--warn-border, #fef08a)",
           padding: "16px 20px",
           borderRadius: "var(--erp-radius-card-sm)",
           marginBottom: "24px",
           boxShadow: "var(--erp-shadow-card-sm)",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "14px", flex: "1 1 260px" }}>
           <Mail
             size={24}
-            color={settingsData?.enabled ? "#166534" : "#854d0e"}
+            color={settingsData?.enabled ? "var(--success-fg, #166534)" : "var(--warn-fg, #854d0e)"}
+            style={{ flexShrink: 0 }}
           />
           <div>
             <strong
               style={{
-                color: settingsData?.enabled ? "#166534" : "#854d0e",
+                color: settingsData?.enabled ? "var(--success-fg, #166534)" : "var(--warn-fg, #854d0e)",
                 fontSize: "0.94rem",
                 display: "block",
               }}
@@ -139,7 +140,7 @@ export function ReminderCenterView({ canSet, onNavigateToRecovery, refreshKey })
               Automated Background Reminders:{" "}
               {settingsData?.enabled ? "ACTIVE" : "PAUSED (Admin Manual Control Only)"}
             </strong>
-            <small style={{ color: "#64748b", fontSize: "0.8rem" }}>
+            <small style={{ color: "var(--erp-text-secondary, #64748b)", fontSize: "0.8rem" }}>
               {settingsData?.enabled
                 ? "Background cron evaluates inactive applications at 2h, 24h, and 72h intervals (Strict maximum: 3 attempts per student)."
                 : "Automatic bulk WhatsApp reminders are paused. Administrators can send targeted reminders manually from the Incomplete Applications tab."}
@@ -154,9 +155,9 @@ export function ReminderCenterView({ canSet, onNavigateToRecovery, refreshKey })
             disabled={toggling}
             onClick={handleToggle}
             style={{
-              background: settingsData?.enabled ? "#fee2e2" : undefined,
-              color: settingsData?.enabled ? "#b91c1c" : undefined,
-              borderColor: settingsData?.enabled ? "#fca5a5" : undefined,
+              background: settingsData?.enabled ? "var(--danger-bg, #fee2e2)" : undefined,
+              color: settingsData?.enabled ? "var(--danger-fg, #b91c1c)" : undefined,
+              borderColor: settingsData?.enabled ? "var(--danger-border, #fca5a5)" : undefined,
             }}
           >
             {toggling
@@ -256,7 +257,7 @@ export function ReminderCenterView({ canSet, onNavigateToRecovery, refreshKey })
           <span className="erp-pill-tag">{data.total} total attempts</span>
         </div>
 
-        <div className="erp-table-container">
+        <div className="erp-table-container resp-desktop-only">
           <table className="erp-table">
             <thead>
               <tr>
@@ -330,7 +331,7 @@ export function ReminderCenterView({ canSet, onNavigateToRecovery, refreshKey })
                     </td>
                     <td>{dateLabel(log.sentAt)}</td>
                     <td>
-                      <code style={{ fontSize: "0.72rem", color: "#64748b" }}>
+                      <code style={{ fontSize: "0.72rem", color: "var(--erp-text-muted)", overflowWrap: "anywhere" }}>
                         {log.providerMessageId ? log.providerMessageId.slice(0, 24) + "…" : log.errorDetail || "—"}
                       </code>
                     </td>
@@ -339,6 +340,62 @@ export function ReminderCenterView({ canSet, onNavigateToRecovery, refreshKey })
               )}
             </tbody>
           </table>
+        </div>
+
+        <div className="resp-mobile-only">
+          {loading ? (
+            <div style={{ textAlign: "center", padding: "24px" }}>
+              <Loader2 size={20} className="admin-spin" />
+            </div>
+          ) : data.logs.length === 0 ? (
+            <p style={{ textAlign: "center", padding: "24px", color: "var(--erp-text-muted)" }}>
+              No WhatsApp reminders logged in database yet.
+            </p>
+          ) : (
+            <div className="resp-card-list">
+              {data.logs.map((log) => (
+                <article key={log._id} className="resp-record-card">
+                  <div className="resp-record-card-head">
+                    <div>
+                      <h4 className="resp-record-card-title">
+                        {log.registrationId?.studentName || "Candidate"}
+                      </h4>
+                      <span className="resp-record-card-sub">
+                        {log.registrationId?.applicationRef || "Ref unknown"} · Attempt #{log.attemptNumber}
+                      </span>
+                    </div>
+                    <span
+                      className={`erp-badge-pill ${
+                        log.status === "SENT"
+                          ? "confirmed"
+                          : log.status === "FAILED"
+                            ? "incomplete"
+                            : "under_review"
+                      }`}
+                    >
+                      {log.status}
+                    </span>
+                  </div>
+                  <div className="resp-record-card-meta">
+                    <div className="resp-record-meta-item">
+                      <span>Phone</span>
+                      <strong>{log.registrationId?.guardianPhone || log.recipientEmail || "—"}</strong>
+                    </div>
+                    <div className="resp-record-meta-item">
+                      <span>Sent At</span>
+                      <strong>{dateLabel(log.sentAt)}</strong>
+                    </div>
+                    <div className="resp-record-meta-item" style={{ gridColumn: "1 / -1" }}>
+                      <span>Trigger / Detail</span>
+                      <strong>
+                        {log.triggerType || "AUTOMATIC"} — {log.providerMessageId ? log.providerMessageId.slice(0, 24) + "…" : log.errorDetail || "Delivered"}
+                      </strong>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Pagination */}

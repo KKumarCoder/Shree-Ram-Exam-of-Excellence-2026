@@ -296,9 +296,9 @@ export function StudentDetailModal({
                   <thead>
                     <tr
                       style={{
-                        background: "#f8fafc",
+                        background: "var(--erp-surface-soft, var(--surface-soft))",
                         textAlign: "left",
-                        borderBottom: "1px solid #e2e8f0",
+                        borderBottom: "1px solid var(--erp-border, var(--edge))",
                       }}
                     >
                       <th style={{ padding: "8px 10px" }}>Attempt</th>
@@ -311,7 +311,10 @@ export function StudentDetailModal({
                   </thead>
                   <tbody>
                     {reminderLogs.map((log, i) => (
-                      <tr key={log._id || i} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                      <tr
+                        key={log._id || i}
+                        style={{ borderBottom: "1px solid var(--erp-border, var(--edge))" }}
+                      >
                         <td style={{ padding: "8px 10px", fontWeight: "600" }}>
                           #{log.attemptNumber}
                         </td>
@@ -327,22 +330,22 @@ export function StudentDetailModal({
                               fontWeight: "700",
                               background:
                                 log.status === "SENT"
-                                  ? "#dcfce7"
+                                  ? "var(--success-bg, #dcfce7)"
                                   : log.status === "FAILED"
-                                  ? "#fee2e2"
-                                  : "#fef3c7",
+                                  ? "var(--danger-bg, #fee2e2)"
+                                  : "var(--warn-bg, #fef3c7)",
                               color:
                                 log.status === "SENT"
-                                  ? "#15803d"
+                                  ? "var(--success-fg, #15803d)"
                                   : log.status === "FAILED"
-                                  ? "#b91c1c"
-                                  : "#b45309",
+                                  ? "var(--danger-fg, #b91c1c)"
+                                  : "var(--warn-fg, #b45309)",
                             }}
                           >
                             {log.status}
                           </span>
                         </td>
-                        <td style={{ padding: "8px 10px", color: "#64748b" }}>
+                        <td style={{ padding: "8px 10px", color: "var(--muted)" }}>
                           {log.recipientEmail}
                         </td>
                         <td style={{ padding: "8px 10px" }}>{dateLabel(log.sentAt)}</td>
@@ -351,7 +354,8 @@ export function StudentDetailModal({
                             padding: "8px 10px",
                             fontFamily: "monospace",
                             fontSize: "11px",
-                            color: log.errorDetail ? "#dc2626" : "#64748b",
+                            color: log.errorDetail ? "var(--danger-fg, #dc2626)" : "var(--muted)",
+                            overflowWrap: "anywhere",
                           }}
                         >
                           {log.providerMessageId || log.errorDetail || "—"}

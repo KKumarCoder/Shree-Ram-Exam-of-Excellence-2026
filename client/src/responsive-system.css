@@ -1,0 +1,505 @@
+/* ==========================================================================
+   SHREE 2027 OLYMPIAD — Unified Responsive Design System & Theme Tokens
+   Breakpoints:
+   - Small Mobile: 320px–374px
+   - Standard Mobile: 375px–429px
+   - Large Mobile: 430px–767px
+   - Tablet: 768px–1023px
+   - Small Laptop: 1024px–1279px
+   - Desktop: 1280px–1535px
+   - Large Desktop: >=1536px
+   ========================================================================== */
+
+:root {
+  --brand-navy: #173653;
+  --brand-blue: #1266e8;
+  --brand-cyan: #11b9d0;
+  --brand-gold: #ffc928;
+
+  /* Semantic Status Surfaces (Light) */
+  --info-bg: #eef7ff;
+  --info-fg: #0369a1;
+  --info-border: #bae6fd;
+
+  --success-bg: #ecfdf5;
+  --success-fg: #15803d;
+  --success-border: #a7f3d0;
+
+  --warn-bg: #fffbeb;
+  --warn-fg: #b45309;
+  --warn-border: #fde68a;
+
+  --danger-bg: #fef2f2;
+  --danger-fg: #b91c1c;
+  --danger-border: #fecaca;
+
+  --neutral-pill-bg: #f1f5f9;
+  --neutral-pill-fg: #334155;
+}
+
+:root[data-theme="dark"],
+:root.dark {
+  --info-bg: rgba(14, 165, 233, 0.16);
+  --info-fg: #7dd3fc;
+  --info-border: rgba(56, 189, 248, 0.35);
+
+  --success-bg: rgba(34, 197, 94, 0.16);
+  --success-fg: #86efac;
+  --success-border: rgba(74, 222, 128, 0.32);
+
+  --warn-bg: rgba(245, 158, 11, 0.16);
+  --warn-fg: #fcd34d;
+  --warn-border: rgba(251, 191, 36, 0.35);
+
+  --danger-bg: rgba(239, 68, 68, 0.16);
+  --danger-fg: #fca5a5;
+  --danger-border: rgba(248, 113, 113, 0.35);
+
+  --neutral-pill-bg: #1e2d43;
+  --neutral-pill-fg: #cbd5e1;
+}
+
+/* Global Overflow Guard (Never compromises desktop) */
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+#root {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+/* Fluid Mobile Container Refinements */
+@media (max-width: 767px) {
+  .shell {
+    width: calc(100% - 28px);
+  }
+}
+
+@media (max-width: 390px) {
+  .shell {
+    width: calc(100% - 22px);
+  }
+}
+
+/* Touch Targets & Readable Inputs on Touch Devices */
+@media (max-width: 767px) {
+  .btn {
+    min-height: 44px;
+    padding: 10px 18px;
+  }
+}
+
+/* Theme Segmented Switcher (Light / Dark / System) */
+.theme-segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--surface-soft, #edf3f9);
+  border: 1px solid var(--edge, #d7e2ee);
+}
+
+.theme-segmented button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: transparent;
+  color: var(--muted, #52687d);
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 6px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  min-height: 32px;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.theme-segmented button.active {
+  background: var(--surface, #ffffff);
+  color: var(--text, #162c43);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
+/* ==========================================================================
+   Reusable Responsive Data Cards (Mobile <= 767px) vs Table (Desktop/Tablet)
+   ========================================================================== */
+.resp-desktop-only {
+  display: block;
+}
+.resp-mobile-only {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .resp-desktop-only {
+    display: none !important;
+  }
+  .resp-mobile-only {
+    display: block !important;
+  }
+}
+
+.resp-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.resp-record-card {
+  background: var(--erp-surface, var(--surface));
+  border: 1px solid var(--erp-border, var(--edge));
+  border-radius: 16px;
+  padding: 15px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+[data-theme="dark"] .resp-record-card,
+.dark .resp-record-card {
+  background: var(--erp-surface, #14223a);
+  border-color: var(--erp-border, #1e314f);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.resp-record-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.resp-record-card-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--erp-navy, var(--text));
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.resp-record-card-sub {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--erp-text-secondary, var(--muted));
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+
+.resp-record-card-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--erp-surface-soft, var(--surface-soft));
+  border: 1px solid var(--erp-border, var(--edge));
+}
+
+.resp-record-meta-item {
+  min-width: 0;
+}
+
+.resp-record-meta-item span {
+  display: block;
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--erp-text-muted, var(--muted));
+}
+
+.resp-record-meta-item strong {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--erp-text-primary, var(--text));
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+
+.resp-record-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+/* ==========================================================================
+   Reusable Mobile Filter Trigger + Bottom Sheet Drawer
+   ========================================================================== */
+.resp-filter-desktop-bar {
+  display: contents;
+}
+
+.resp-filter-mobile-bar {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .resp-filter-desktop-bar {
+    display: none !important;
+  }
+  .resp-filter-mobile-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    flex-wrap: wrap;
+  }
+}
+
+.resp-filter-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--erp-border, var(--edge));
+  background: var(--erp-surface, var(--surface));
+  color: var(--erp-navy, var(--text));
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.resp-filter-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--brand-blue, #1266e8);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.resp-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(6, 18, 34, 0.58);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.resp-sheet-panel {
+  width: 100%;
+  max-width: 540px;
+  max-height: 85dvh;
+  background: var(--erp-surface, var(--surface));
+  color: var(--erp-text-primary, var(--text));
+  border-top-left-radius: 22px;
+  border-top-right-radius: 22px;
+  border: 1px solid var(--erp-border, var(--edge));
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: hidden;
+  box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.25);
+}
+
+.resp-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--erp-border, var(--edge));
+  flex-shrink: 0;
+}
+
+.resp-sheet-head h3 {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: var(--erp-navy, var(--text));
+}
+
+.resp-sheet-close {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--erp-border, var(--edge));
+  background: var(--erp-surface-soft, var(--surface-soft));
+  color: var(--erp-text-primary, var(--text));
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.resp-sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding-right: 2px;
+}
+
+.resp-sheet-body label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--erp-text-secondary, var(--muted));
+}
+
+.resp-sheet-body input,
+.resp-sheet-body select {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--erp-border, var(--edge));
+  background: var(--erp-surface-soft, var(--surface-soft));
+  color: var(--erp-text-primary, var(--text));
+  font-size: 0.88rem;
+}
+
+.resp-sheet-footer {
+  display: flex;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--erp-border, var(--edge));
+  flex-shrink: 0;
+}
+
+.resp-sheet-footer > button {
+  flex: 1;
+  min-height: 44px;
+  justify-content: center;
+}
+
+/* ==========================================================================
+   Admin Mobile App Bottom Navigation & Safe Content Padding
+   ========================================================================== */
+.erp-mobile-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .erp-workspace-content {
+    padding: 16px 14px calc(86px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  .erp-mobile-bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 94;
+    background: var(--erp-topbar-bg, rgba(255, 255, 255, 0.96));
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-top: 1px solid var(--erp-border, var(--edge));
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.08);
+  }
+
+  [data-theme="dark"] .erp-mobile-bottom-nav,
+  .dark .erp-mobile-bottom-nav {
+    background: rgba(11, 19, 32, 0.95);
+    box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.45);
+  }
+
+  .erp-bottom-nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    border: 0;
+    background: transparent;
+    color: var(--erp-text-muted, var(--muted));
+    font-size: 0.66rem;
+    font-weight: 700;
+    padding: 5px 2px;
+    border-radius: 10px;
+    min-height: 48px;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .erp-bottom-nav-item.active {
+    color: var(--erp-sky-deep, #0284c7);
+    background: var(--erp-sky-pastel, rgba(2, 132, 199, 0.12));
+  }
+
+  [data-theme="dark"] .erp-bottom-nav-item.active,
+  .dark .erp-bottom-nav-item.active {
+    color: #38bdf8;
+    background: rgba(56, 189, 248, 0.14);
+  }
+
+  .erp-bottom-nav-badge {
+    position: absolute;
+    top: 3px;
+    right: calc(50% - 16px);
+    background: #ef4444;
+    color: #ffffff;
+    font-size: 0.58rem;
+    font-weight: 800;
+    min-width: 15px;
+    height: 15px;
+    line-height: 15px;
+    border-radius: 999px;
+    padding: 0 3px;
+  }
+}
+
+/* Horizontally Scrollable Pill Tabs (WhatsApp Center, etc.) */
+.resp-pill-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 767px) {
+  .resp-pill-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+  }
+  .resp-pill-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .resp-pill-tabs > button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+}
+
+/* Empty & Loading States */
+.resp-state-box {
+  padding: 40px 20px;
+  text-align: center;
+  border-radius: 16px;
+  border: 1px dashed var(--erp-border, var(--edge));
+  background: var(--erp-surface-soft, var(--surface-soft));
+  color: var(--erp-text-secondary, var(--muted));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}

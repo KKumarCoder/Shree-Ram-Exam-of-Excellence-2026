@@ -123,7 +123,7 @@ export function DuplicateAuditView({ canAdmin, refreshKey }) {
                 </span>
               </div>
 
-              <div className="erp-table-container">
+              <div className="erp-table-container resp-desktop-only">
                 <table className="erp-table">
                   <thead>
                     <tr>
@@ -229,6 +229,72 @@ export function DuplicateAuditView({ canAdmin, refreshKey }) {
                     })}
                   </tbody>
                 </table>
+              </div>
+
+              <div className="resp-mobile-only">
+                <div className="resp-card-list">
+                  {group.candidates.map((cand) => {
+                    const isSuperseded =
+                      cand.status === "CANCELLED" ||
+                      cand.applicationStatus === "superseded";
+                    return (
+                      <div
+                        key={cand.id}
+                        className="resp-record-card"
+                        style={{ opacity: isSuperseded ? 0.65 : 1 }}
+                      >
+                        <div className="resp-record-card-head">
+                          <div>
+                            <h4 className="resp-record-card-title">{cand.applicationRef}</h4>
+                            <span className="resp-record-card-sub">
+                              {new Date(cand.createdAt).toLocaleString("en-IN", {
+                                timeZone: "Asia/Kolkata",
+                              })}
+                            </span>
+                          </div>
+                          <span
+                            className={`erp-badge-pill ${
+                              cand.status === "CONFIRMED"
+                                ? "confirmed"
+                                : cand.status === "PAYMENT_UNDER_VERIFICATION" ||
+                                    cand.status === "UNDER_REVIEW"
+                                  ? "under_review"
+                                  : "incomplete"
+                            }`}
+                          >
+                            {cand.status}
+                          </span>
+                        </div>
+                        <div className="resp-record-card-meta">
+                          <div className="resp-record-meta-item">
+                            <span>Stage</span>
+                            <strong>{cand.applicationStatus || "draft"}</strong>
+                          </div>
+                          <div className="resp-record-meta-item">
+                            <span>Payment</span>
+                            <strong>
+                              {cand.payment
+                                ? `₹${cand.payment.amount} (${cand.payment.mode})`
+                                : "No payment"}
+                            </strong>
+                          </div>
+                        </div>
+                        {!isSuperseded && cand.status !== "CONFIRMED" && canAdmin && (
+                          <div className="resp-record-card-actions">
+                            <button
+                              type="button"
+                              className="erp-btn-soft"
+                              style={{ flex: 1, justifyContent: "center" }}
+                              onClick={() => setSupersedeTarget(cand)}
+                            >
+                              Supersede Draft
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           ))}

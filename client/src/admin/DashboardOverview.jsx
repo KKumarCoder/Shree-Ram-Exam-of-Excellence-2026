@@ -308,7 +308,15 @@ export function DashboardOverview({
             </div>
             <p>Direct candidate count across academic streams (PCM, PCB, Arts, Commerce)</p>
           </div>
-          <span className="erp-pill-tag" style={{ background: "#E0F2FE", color: "#0284C7", fontWeight: 700 }}>
+          <span
+            className="erp-pill-tag"
+            style={{
+              background: "var(--info-bg, #E0F2FE)",
+              color: "var(--info-fg, #0284C7)",
+              borderColor: "var(--info-border, #BAE6FD)",
+              fontWeight: 700,
+            }}
+          >
             Class 11 Streams
           </span>
         </div>
@@ -317,7 +325,7 @@ export function DashboardOverview({
           className="erp-stream-cards-grid"
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(210px, 100%), 1fr))",
             gap: "14px",
             marginTop: "8px",
           }}
@@ -429,7 +437,7 @@ export function DashboardOverview({
           </button>
         </div>
 
-        <div className="erp-table-container">
+        <div className="erp-table-container resp-desktop-only">
           <table className="erp-table">
             <thead>
               <tr>
@@ -475,9 +483,9 @@ export function DashboardOverview({
                             fontWeight: 800,
                             padding: "1px 6px",
                             borderRadius: "4px",
-                            background: "#E0F2FE",
-                            color: "#0369A1",
-                            border: "1px solid #BAE6FD",
+                            background: "var(--info-bg, #E0F2FE)",
+                            color: "var(--info-fg, #0369A1)",
+                            border: "1px solid var(--info-border, #BAE6FD)",
                           }}
                         >
                           {r.course}
@@ -518,6 +526,70 @@ export function DashboardOverview({
               )}
             </tbody>
           </table>
+        </div>
+
+        <div className="resp-mobile-only">
+          {recentLoading ? (
+            <div style={{ textAlign: "center", padding: "24px" }}>
+              <Loader2 size={18} className="admin-spin" />
+            </div>
+          ) : recentRecords.length === 0 ? (
+            <p style={{ textAlign: "center", padding: "20px", color: "var(--erp-text-muted)" }}>
+              No registrations found.
+            </p>
+          ) : (
+            <div className="resp-card-list">
+              {recentRecords.map((r) => (
+                <article key={r.id} className="resp-record-card">
+                  <div className="resp-record-card-head">
+                    <div>
+                      <h4 className="resp-record-card-title">{r.studentName}</h4>
+                      <span className="resp-record-card-sub">{r.guardianName}</span>
+                    </div>
+                    <span
+                      className={`erp-badge-pill ${
+                        r.status === "CONFIRMED"
+                          ? "confirmed"
+                          : r.status === "PAYMENT_UNDER_VERIFICATION" || r.status === "UNDER_REVIEW"
+                            ? "under_review"
+                            : "incomplete"
+                      }`}
+                    >
+                      {r.status?.replace(/_/g, " ")}
+                    </span>
+                  </div>
+                  <div className="resp-record-card-meta">
+                    <div className="resp-record-meta-item">
+                      <span>Reference</span>
+                      <strong>{r.applicationRef}</strong>
+                    </div>
+                    <div className="resp-record-meta-item">
+                      <span>Class</span>
+                      <strong>
+                        Class {r.studentClass}
+                        {r.studentClass === "11" && r.course ? ` (${r.course})` : ""}
+                      </strong>
+                    </div>
+                    <div className="resp-record-meta-item">
+                      <span>Phone</span>
+                      <strong>{r.guardianPhone}</strong>
+                    </div>
+                  </div>
+                  <div className="resp-record-card-actions">
+                    <button
+                      type="button"
+                      className="erp-btn-soft"
+                      style={{ flex: 1, justifyContent: "center", padding: "8px 12px", fontSize: "0.8rem" }}
+                      onClick={() => onViewStudent?.(r.id)}
+                    >
+                      <Eye size={14} />
+                      <span>View History</span>
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

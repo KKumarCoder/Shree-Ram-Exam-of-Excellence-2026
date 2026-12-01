@@ -179,7 +179,7 @@
 }
 .detail-cards-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
   gap: 14px;
 }
 .detail-card {
@@ -543,8 +543,38 @@
   gap: 14px;
 }
 @media (max-width: 640px) {
-  .crud-form-grid {
+  .crud-form-grid,
+  .delete-summary-box {
     grid-template-columns: 1fr;
+  }
+  .admin-modal-backdrop {
+    padding: 10px;
+    align-items: flex-end;
+  }
+  .admin-modal-dialog {
+    padding: 18px 14px;
+    max-height: 92dvh;
+    border-radius: 18px;
+  }
+  .crud-modal-actions {
+    flex-wrap: wrap;
+  }
+  .crud-modal-actions > button {
+    flex: 1 1 120px;
+    justify-content: center;
+  }
+  .records-toolbar > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+  }
+  .records-toolbar > div > button {
+    flex: 1 1 90px;
+  }
+  .records-pagination {
+    flex-wrap: wrap;
+    gap: 10px;
   }
 }
 .crud-form-field {

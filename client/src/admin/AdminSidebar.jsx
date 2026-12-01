@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { img } from "../api.js";
+import { ThemeSegmentedControl } from "../components/ResponsiveUI.jsx";
 
 export function AdminSidebar({
   active,
@@ -216,6 +217,10 @@ export function AdminSidebar({
         ))}
 
         <div className="erp-sidebar-footer">
+          <div style={{ display: "flex", justifyContent: "center", marginBottom: "10px" }}>
+            <ThemeSegmentedControl />
+          </div>
+
           <div className="erp-sidebar-info-card">
             <Shield size={20} />
             <div>

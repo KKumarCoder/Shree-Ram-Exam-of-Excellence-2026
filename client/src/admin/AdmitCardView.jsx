@@ -150,7 +150,7 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
               e.preventDefault();
               fetchEligibleStudents();
             }}
-            style={{ display: "flex", gap: "8px" }}
+            style={{ display: "flex", gap: "8px", flexWrap: "wrap", width: "min(100%, 340px)" }}
           >
             <input
               type="text"
@@ -158,19 +158,23 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Filter student or roll number..."
               style={{
+                flex: 1,
+                minWidth: "160px",
                 padding: "8px 14px",
                 border: "1px solid var(--erp-border)",
                 borderRadius: "var(--erp-radius-button)",
+                background: "var(--erp-surface-soft)",
+                color: "var(--erp-text-primary)",
                 fontSize: "0.84rem",
               }}
             />
-            <button type="submit" className="erp-btn-cta" style={{ padding: "8px 14px" }}>
+            <button type="submit" className="erp-btn-cta" style={{ padding: "8px 14px" }} aria-label="Search">
               <Search size={15} />
             </button>
           </form>
         </div>
 
-        <div className="erp-table-container">
+        <div className="erp-table-container resp-desktop-only">
           <table className="erp-table">
             <thead>
               <tr>
@@ -217,9 +221,9 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
                             fontWeight: 800,
                             padding: "1px 6px",
                             borderRadius: "4px",
-                            background: "#E0F2FE",
-                            color: "#0369A1",
-                            border: "1px solid #BAE6FD",
+                            background: "var(--info-bg, #E0F2FE)",
+                            color: "var(--info-fg, #0369A1)",
+                            border: "1px solid var(--info-border, #BAE6FD)",
                             marginTop: "2px",
                           }}
                         >
@@ -263,6 +267,69 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
               )}
             </tbody>
           </table>
+        </div>
+
+        <div className="resp-mobile-only">
+          {loading ? (
+            <div style={{ textAlign: "center", padding: "24px" }}>
+              <Loader2 size={20} className="admin-spin" />
+            </div>
+          ) : items.length === 0 ? (
+            <p style={{ textAlign: "center", padding: "24px", color: "var(--erp-text-muted)" }}>
+              No confirmed candidates found matching query.
+            </p>
+          ) : (
+            <div className="resp-card-list">
+              {items.map((student) => (
+                <article key={student.id} className="resp-record-card">
+                  <div className="resp-record-card-head">
+                    <div>
+                      <h4 className="resp-record-card-title">{student.studentName}</h4>
+                      <span className="resp-record-card-sub">{student.currentSchool || "Verified candidate"}</span>
+                    </div>
+                    <span className="erp-badge-pill verified">
+                      {student.registrationNumber || "CONFIRMED"}
+                    </span>
+                  </div>
+                  <div className="resp-record-card-meta">
+                    <div className="resp-record-meta-item">
+                      <span>Class</span>
+                      <strong>
+                        Class {student.studentClass}
+                        {student.studentClass === "11" && student.course ? ` (${student.course})` : ""}
+                      </strong>
+                    </div>
+                    <div className="resp-record-meta-item">
+                      <span>App Ref</span>
+                      <strong>{student.applicationRef}</strong>
+                    </div>
+                    <div className="resp-record-meta-item">
+                      <span>Guardian Phone</span>
+                      <strong>{student.guardianPhone}</strong>
+                    </div>
+                  </div>
+                  {canExam && (
+                    <div className="resp-record-card-actions">
+                      <button
+                        type="button"
+                        className="erp-btn-cta"
+                        disabled={downloading[student.id]}
+                        onClick={() => handleDownload(student.id, student.registrationNumber)}
+                        style={{ flex: 1, justifyContent: "center", minHeight: "42px" }}
+                      >
+                        {downloading[student.id] ? (
+                          <Loader2 size={14} className="admin-spin" />
+                        ) : (
+                          <Download size={14} />
+                        )}
+                        <span>Download Admit Card PDF</span>
+                      </button>
+                    </div>
+                  )}
+                </article>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>
