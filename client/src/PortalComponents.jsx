@@ -100,13 +100,135 @@ export function ResourceCards({
 }) {
   return resources.length ? <div className="portal-grid">{resources.map((r, i) => <article className="portal-card resource-card" key={i}><FileText aria-hidden="true" /><span className="portal-badge">{r.studentClass ? `Class ${r.studentClass}` : 'All classes'} · {r.fileType || 'Document'}</span><h3>{r.title}</h3><p>{r.description}</p><p className="portal-meta">{[r.category?.replaceAll('-', ' '), r.year, r.pages && `${r.pages} pages`, r.fileSize, r.publishedAt && formatPublicDate(r.publishedAt)].filter(Boolean).join(' · ')}</p><div className="portal-actions"><ResourceLink href={r.previewUrl || r.fileUrl} target="_blank" rel="noopener noreferrer">Preview →</ResourceLink><ResourceLink href={r.fileUrl} className="btn light" download>Download <Download size={16} /></ResourceLink><ResourceLink href={r.answerKeyUrl}>Answer key →</ResourceLink>{!r.fileUrl && !r.previewUrl && <span>Document coming soon</span>}</div></article>)}</div> : <EmptyContent>{empty}</EmptyContent>;
 }
-export function SamplePaperLibrary({settings}) {
-  const [selected,setSelected] = useClassFilter('');
-  const classes = selected ? [selected] : supportedClasses;
-  return <><ClassSelector value={selected} onChange={setSelected} all/><div className="portal-grid sample-library">{classes.map(studentClass=>{
-    const resources = classResources(settings,studentClass,'sample-paper');
-    return <article className="portal-card resource-card" key={studentClass}><FileText aria-hidden="true"/><span className="portal-badge">Class {studentClass}</span><h3>{eventBrand(settings).eventShortName} {eventBrand(settings).eventYear} Sample Paper</h3>{resources.length ? resources.map((r,i)=><div className="sample-document" key={i}><h4>{r.title}</h4>{r.description && <p>{r.description}</p>}<div className="portal-actions"><ResourceLink href={r.previewUrl || r.fileUrl} target="_blank" rel="noopener noreferrer">Preview →</ResourceLink><ResourceLink href={r.fileUrl} download>Download <Download size={15}/></ResourceLink>{!publicLinkAvailable(r.previewUrl) && !publicLinkAvailable(r.fileUrl) && <span className="portal-badge">Coming Soon</span>}</div></div>) : <><p>Official sample paper for Class {studentClass} will be published shortly.</p><span className="portal-badge">Coming Soon</span></>}</article>;
-  })}</div></>;
+const OFFICIAL_SAMPLE_PAPERS = [
+  {
+    id: '6-8',
+    badge: 'Class 6 to 8',
+    classes: ['6', '7', '8'],
+    title: 'Class 6 to 8 Sample Question Paper',
+    description:
+      'Sections: English Grammar & Comprehension (20 Q), Mathematics (20 Q), General Science (30 Q), Logical Reasoning (10 Q), Computer Science & IT (5 Q), Hindi Grammar (5 Q).',
+    meta: '90 Questions · 360 Marks (+4 each) · 120 Minutes · 8 Pages · PDF',
+    fileUrl: '/pdfs/shree-2027-sample-paper-class-6-to-8.pdf',
+    downloadName: 'SHREE-2027-Sample-Paper-Class-6-to-8.pdf',
+  },
+  {
+    id: '9-10',
+    badge: 'Class 9 to 10',
+    classes: ['9', '10'],
+    title: 'Class 9 to 10 Sample Question Paper',
+    description:
+      'Sections: English Grammar & Comprehension (20 Q), Mathematics (20 Q), General Science (30 Q), Logical Reasoning (10 Q), Computer Science & IT (5 Q), Hindi Grammar (5 Q).',
+    meta: '90 Questions · 360 Marks (+4 each) · 120 Minutes · 9 Pages · PDF',
+    fileUrl: '/pdfs/shree-2027-sample-paper-class-9-to-10.pdf',
+    downloadName: 'SHREE-2027-Sample-Paper-Class-9-to-10.pdf',
+  },
+  {
+    id: '11-non-medical',
+    badge: 'Class 11 · Non-Medical',
+    classes: ['11'],
+    title: 'Class 11 — Non-Medical Sample Question Paper',
+    description:
+      'Sections: English Grammar & Comprehension (20 Q), Physics (20 Q), Chemistry (20 Q), Mathematics (20 Q), Logical Reasoning & Mental Ability (10 Q).',
+    meta: '90 Questions · 360 Marks (+4 each) · 120 Minutes · 10 Pages · PDF',
+    fileUrl: '/pdfs/shree-2027-sample-paper-class-11-non-medical.pdf',
+    downloadName: 'SHREE-2027-Sample-Paper-Class-11-Non-Medical.pdf',
+  },
+  {
+    id: '11-medical',
+    badge: 'Class 11 · Medical',
+    classes: ['11'],
+    title: 'Class 11 — Medical Sample Question Paper',
+    description:
+      'Sections: English Grammar & Comprehension (20 Q), Physics (20 Q), Chemistry (20 Q), Biology (20 Q), Logical Reasoning & Mental Ability (10 Q).',
+    meta: '90 Questions · 360 Marks (+4 each) · 120 Minutes · 10 Pages · PDF',
+    fileUrl: '/pdfs/shree-2027-sample-paper-class-11-medical.pdf',
+    downloadName: 'SHREE-2027-Sample-Paper-Class-11-Medical.pdf',
+  },
+];
+
+export function SamplePaperLibrary({ settings }) {
+  const [params, setParams] = useSearchParams();
+  const urlGroup = params.get('group') || '';
+  const urlClass = params.get('class') || '';
+  const [groupFilter, setGroupFilter] = useState(() => {
+    if (OFFICIAL_SAMPLE_PAPERS.some((p) => p.id === urlGroup)) return urlGroup;
+    if (['6', '7', '8'].includes(urlClass)) return '6-8';
+    if (['9', '10'].includes(urlClass)) return '9-10';
+    return '';
+  });
+
+  const handleGroupChange = (next) => {
+    setGroupFilter(next);
+    const copy = new URLSearchParams(params);
+    copy.delete('class');
+    if (next) copy.set('group', next);
+    else copy.delete('group');
+    setParams(copy, { replace: true });
+  };
+
+  const visiblePapers = OFFICIAL_SAMPLE_PAPERS.filter((p) => {
+    if (groupFilter) return p.id === groupFilter;
+    if (urlClass && ['6', '7', '8', '9', '10', '11'].includes(urlClass)) {
+      return p.classes.includes(urlClass);
+    }
+    return true;
+  });
+
+  return (
+    <>
+      <label className="portal-filter" htmlFor="sample-paper-group">
+        <span>Filter by Category</span>
+        <select
+          id="sample-paper-group"
+          value={groupFilter}
+          onChange={(e) => handleGroupChange(e.target.value)}
+        >
+          <option value="">All Sample Papers (6–8, 9–10, 11 Non-Medical &amp; Medical)</option>
+          <option value="6-8">Class 6 to 8</option>
+          <option value="9-10">Class 9 to 10</option>
+          <option value="11-non-medical">Class 11 — Non-Medical</option>
+          <option value="11-medical">Class 11 — Medical</option>
+        </select>
+      </label>
+
+      <div
+        className="portal-grid sample-library"
+        style={{
+          gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+        }}
+      >
+        {visiblePapers.map((paper) => (
+          <article className="portal-card resource-card" key={paper.id}>
+            <FileText aria-hidden="true" />
+            <span className="portal-badge">{paper.badge}</span>
+            <h3>
+              {eventBrand(settings).eventShortName} {eventBrand(settings).eventYear} ·{' '}
+              {paper.title}
+            </h3>
+            <p>{paper.description}</p>
+            <p className="portal-meta">{paper.meta}</p>
+            <div className="portal-actions">
+              <a
+                href={paper.fileUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Preview PDF →
+              </a>
+              <a
+                href={paper.fileUrl}
+                className="btn light"
+                download={paper.downloadName}
+              >
+                Download <Download size={16} />
+              </a>
+            </div>
+          </article>
+        ))}
+      </div>
+    </>
+  );
 }
 export function Syllabus({
   settings
