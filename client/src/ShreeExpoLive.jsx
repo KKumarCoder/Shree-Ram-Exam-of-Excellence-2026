@@ -8,6 +8,7 @@ import {
   ShieldCheck,
   Image as ImageIcon,
   RotateCcw,
+  Download,
 } from "lucide-react";
 import { api } from "./api.js";
 import { notify } from "./notifications.js";
@@ -61,7 +62,7 @@ export function ShreeExpoLive() {
       if (savedPhone) {
         setForm((prev) => ({ ...prev, phone: savedPhone }));
       }
-    } catch {}
+    } catch { }
   }, []);
 
   const loadRazorpayScript = () =>
@@ -116,7 +117,7 @@ export function ShreeExpoLive() {
 
       try {
         localStorage.setItem("shree_last_phone", form.phone.trim());
-      } catch {}
+      } catch { }
 
       const { data: orderData } = await api.post("/expo/order", {
         ...form,
@@ -323,10 +324,21 @@ export function ShreeExpoLive() {
                   </div>
 
                   <div className="expo-pass-schedule">
-                    <label>📅 Event Date & Venue</label>
+                    <label>📅 Event Date, Time &amp; Venue</label>
                     <strong>
-                      12th January 2027 · Shree Ram Public School Campus
+                      12th January 2027 · 8:00 AM onwards · Shree Ram Public School Campus
                     </strong>
+                    <span
+                      style={{
+                        display: "block",
+                        marginTop: "6px",
+                        fontSize: "0.78rem",
+                        color: "#16a34a",
+                        fontWeight: 600,
+                      }}
+                    >
+                      ✅ Official Admit Card PDF has been sent to +91 {confirmedDoc.phone} on WhatsApp.
+                    </span>
                   </div>
                 </div>
               </div>
@@ -351,12 +363,24 @@ export function ShreeExpoLive() {
             </div>
 
             <div className="expo-pass-btns">
+              <a
+                href={`/api/expo/admit-card/${encodeURIComponent(
+                  confirmedDoc.registrationNumber || confirmedDoc._id
+                )}.pdf`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn primary"
+                style={{ textDecoration: "none" }}
+              >
+                <Download size={16} /> Download Admit Card (PDF)
+              </a>
+
               <button
                 type="button"
-                className="btn primary"
+                className="btn light"
                 onClick={() => window.print()}
               >
-                <Printer size={16} /> Print / Download Pass
+                <Printer size={16} /> Print Pass
               </button>
 
               <button

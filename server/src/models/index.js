@@ -577,6 +577,14 @@ export const ExpoRegistration = model(
         index: true,
       },
       confirmedAt: { type: Date, default: null },
+      admitCardPdfUrl: { type: String, default: "" },
+      admitCardWhatsAppStatus: {
+        type: String,
+        enum: ["PENDING", "SENDING", "SENT", "FAILED"],
+        default: "PENDING",
+      },
+      admitCardSentAt: { type: Date, default: null },
+      admitCardError: { type: String, default: "" },
     },
     { timestamps: true }
   )

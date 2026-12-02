@@ -7,6 +7,7 @@
 import { v2 as cloudinary } from 'cloudinary';
 import { generateAdmitCardPdfBuffer } from '../admitPdf.js';
 import { generateCertificatePdfBuffer } from '../certificatePdf.js';
+import { generateExpoAdmitCardPdfBuffer } from '../expoAdmitPdf.js';
 
 export function getPublicBaseUrl() {
   const configured =
@@ -155,5 +156,76 @@ export async function getOrUploadCertificatePdfUrl(registration, settings) {
 
   const token = registration.admitToken || registration.registrationNumber;
   return getCertificatePdfUrl(token);
+}
+
+/**
+ * Returns the public direct PDF download/stream URL for a Shree Expo 2027 Admit Card.
+ */
+export function getExpoAdmitCardPdfUrl(regNoOrId) {
+  if (!regNoOrId) return '';
+  const base = getPublicBaseUrl();
+  return `${base}/api/expo/admit-card/${encodeURIComponent(regNoOrId)}.pdf`;
+}
+
+/**
+ * Generates and uploads the Shree Expo 2027 Admit Card PDF to Cloudinary CDN for instant,
+ * reliable document delivery to Meta WhatsApp.
+ */
+export async function getOrUploadExpoAdmitCardPdfUrl(expoReg) {
+  if (!expoReg) return '';
+
+  if (
+    expoReg.admitCardPdfUrl &&
+    expoReg.admitCardPdfUrl.startsWith('https://res.cloudinary.com')
+  ) {
+    return expoReg.admitCardPdfUrl;
+  }
+
+  const regId = expoReg.registrationNumber || String(expoReg._id);
+
+  try {
+    const hasCloudinary =
+      process.env.CLOUDINARY_CLOUD_NAME &&
+      process.env.CLOUDINARY_API_KEY &&
+      process.env.CLOUDINARY_API_SECRET;
+
+    if (hasCloudinary) {
+      cloudinary.config({
+        cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+        api_key: process.env.CLOUDINARY_API_KEY,
+        api_secret: process.env.CLOUDINARY_API_SECRET,
+        secure: true,
+      });
+
+      const buffer = await generateExpoAdmitCardPdfBuffer(expoReg);
+      const publicId = `shree-olympiad/expo-admit-cards/${regId}.pdf`;
+
+      const uploadResult = await new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+          {
+            public_id: publicId,
+            resource_type: 'raw',
+            type: 'upload',
+            overwrite: true,
+            timeout: 20000,
+          },
+          (err, res) => (err ? reject(err) : resolve(res)),
+        );
+        stream.end(buffer);
+      });
+
+      if (uploadResult?.secure_url) {
+        expoReg.admitCardPdfUrl = uploadResult.secure_url;
+        if (typeof expoReg.save === 'function') {
+          expoReg.save().catch(() => {});
+        }
+        return uploadResult.secure_url;
+      }
+    }
+  } catch (err) {
+    console.error('[DocumentService] Cloudinary Expo admit card upload error, falling back to public URL:', err.message);
+  }
+
+  return getExpoAdmitCardPdfUrl(regId);
 }
 

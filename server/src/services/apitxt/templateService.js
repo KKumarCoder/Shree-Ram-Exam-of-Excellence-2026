@@ -50,6 +50,18 @@ export const TEMPLATES = {
     hasAuthButton: false,
     variableLabels: ['Parent Name', 'Student Name', 'Class', 'Registration ID'],
   },
+  EXPO_ADMIT_CARD: {
+    key: 'EXPO_ADMIT_CARD',
+    envVar: 'APITXT_EXPO_ADMIT_CARD_TEMPLATE',
+    defaultName: 'shree_expo_2027__admit_card',
+    category: 'UTILITY',
+    language: 'en_US',
+    description: 'Official Shree Expo 2027 Admit Card PDF delivery sent automatically after payment completion.',
+    hasMedia: true,
+    mediaType: 'DOCUMENT',
+    hasAuthButton: false,
+    variableLabels: ['Student Name', 'Registration No.', 'Class'],
+  },
   EXAM_REMINDER: {
     key: 'EXAM_REMINDER',
     envVar: 'APITXT_EXAM_REMINDER_TEMPLATE',
@@ -215,6 +227,26 @@ export function resolveAdmitCardParams(registration, settingsOrMediaUrl, maybeMe
     mediaUrl,
     filename: `${regNo}-admit-card.pdf`,
     language: getTemplateLanguage('ADMIT_CARD'),
+  };
+}
+
+/**
+ * Parameter resolver for Shree Expo 2027 Admit Card Template (shree_expo_2027__admit_card).
+ * Approved Meta Parameters (en_US):
+ * {{1}} = Student Name (Dear {{1}},)
+ * {{2}} = Registration No. (e.g. EXPO27-1001)
+ * {{3}} = Class (e.g. Class 6)
+ */
+export function resolveExpoAdmitCardParams(expoReg, mediaUrl) {
+  const studentName = expoReg.studentName || 'Student';
+  const regNo = expoReg.registrationNumber || 'N/A';
+  const studentClass = expoReg.studentClass || 'N/A';
+  return {
+    templateName: getTemplateName('EXPO_ADMIT_CARD'),
+    bodyParams: [studentName, regNo, studentClass],
+    mediaUrl,
+    filename: `${regNo}-Shree-Expo-2027-Admit-Card.pdf`,
+    language: getTemplateLanguage('EXPO_ADMIT_CARD'),
   };
 }
 

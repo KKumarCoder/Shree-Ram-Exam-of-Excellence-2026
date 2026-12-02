@@ -7,6 +7,7 @@ import {
   resolvePaymentReceivedParams,
   resolvePaymentVerifiedParams,
   resolveAdmitCardParams,
+  resolveExpoAdmitCardParams,
   resolveCertificateParams,
   resolveExamReminderParams,
   resolvePaymentReminderParams,
@@ -16,6 +17,7 @@ import {
   getCertificatePdfUrl,
   getOrUploadAdmitCardPdfUrl,
   getOrUploadCertificatePdfUrl,
+  getOrUploadExpoAdmitCardPdfUrl,
 } from './documentService.js';
 import { logSafeError } from './errorHandler.js';
 
@@ -186,6 +188,45 @@ export async function sendAdmitCardWhatsApp(registration, settings) {
     filename,
     bodyParams,
     headerParams: [],
+  });
+}
+
+/**
+ * Dispatch Shree Expo 2027 Admit Card PDF WhatsApp Delivery (after ₹500 payment completion)
+ */
+export async function sendExpoAdmitCardWhatsApp(expoReg) {
+  const phone = expoReg?.phone;
+  if (!phone) return { success: false, error: 'No phone number' };
+  if (expoReg.status !== 'CONFIRMED' || expoReg.paymentStatus !== 'SUCCESS') {
+    return {
+      success: false,
+      error: 'Cannot send Expo admit card before payment completion.',
+    };
+  }
+
+  const mediaUrl = await getOrUploadExpoAdmitCardPdfUrl(expoReg);
+  const { templateName, bodyParams, filename, language } =
+    resolveExpoAdmitCardParams(expoReg, mediaUrl);
+
+  return dispatchAndLogWhatsApp({
+    recipientPhone: phone,
+    studentId: null,
+    registrationId: null,
+    registrationNumber: expoReg.registrationNumber || '',
+    studentName: expoReg.studentName,
+    studentClass: expoReg.studentClass,
+    templateName,
+    language,
+    messageType: 'admit_card',
+    documentType: 'admit_card',
+    mediaUrl,
+    filename,
+    bodyParams,
+    headerParams: [],
+    metadata: {
+      event: 'shree_expo_2027',
+      expoRegistrationId: String(expoReg._id),
+    },
   });
 }
 

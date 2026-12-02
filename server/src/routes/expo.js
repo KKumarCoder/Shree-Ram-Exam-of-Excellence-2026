@@ -2,8 +2,93 @@ import express from "express";
 import crypto from "crypto";
 import { ExpoRegistration, Counter } from "../models/index.js";
 import { authenticate } from "../middleware/auth.js";
+import { expoAdmitPdf } from "../services/expoAdmitPdf.js";
+import { sendExpoAdmitCardWhatsApp } from "../services/apitxt/index.js";
 
 const r = express.Router();
+
+/**
+ * Atomically confirms an ExpoRegistration after payment completion and triggers
+ * automatic WhatsApp Admit Card delivery (shree_expo_2027__admit_card) once.
+ */
+export async function confirmExpoRegistration(
+  reg,
+  { orderId, paymentId, signature = "" } = {}
+) {
+  if (!reg) return null;
+
+  if (!reg.registrationNumber) {
+    const seq = await Counter.findOneAndUpdate(
+      { _id: "EXPO27" },
+      { $inc: { seq: 1 } },
+      { new: true, upsert: true, setDefaultsOnInsert: true }
+    );
+    reg.registrationNumber = `EXPO27-${seq.seq + 1000}`;
+  }
+
+  reg.status = "CONFIRMED";
+  reg.paymentStatus = "SUCCESS";
+  if (orderId) reg.razorpayOrderId = orderId;
+  if (paymentId) reg.razorpayPaymentId = paymentId;
+  if (signature) reg.razorpaySignature = signature;
+  if (!reg.confirmedAt) reg.confirmedAt = new Date();
+  await reg.save();
+
+  // Atomically claim WhatsApp dispatch so Admit Card is sent strictly AFTER
+  // payment completion and never duplicated on retries or webhook overlap.
+  const claimed = await ExpoRegistration.findOneAndUpdate(
+    {
+      _id: reg._id,
+      status: "CONFIRMED",
+      paymentStatus: "SUCCESS",
+      admitCardWhatsAppStatus: { $in: ["PENDING", "FAILED"] },
+    },
+    { $set: { admitCardWhatsAppStatus: "SENDING", admitCardError: "" } },
+    { new: true }
+  );
+
+  if (claimed) {
+    sendExpoAdmitCardWhatsApp(claimed)
+      .then(async (waRes) => {
+        if (waRes?.success) {
+          await ExpoRegistration.updateOne(
+            { _id: claimed._id },
+            {
+              $set: {
+                admitCardWhatsAppStatus: "SENT",
+                admitCardSentAt: new Date(),
+                admitCardError: "",
+              },
+            }
+          );
+        } else {
+          await ExpoRegistration.updateOne(
+            { _id: claimed._id },
+            {
+              $set: {
+                admitCardWhatsAppStatus: "FAILED",
+                admitCardError: waRes?.error || "WhatsApp dispatch failed",
+              },
+            }
+          );
+        }
+      })
+      .catch(async (err) => {
+        console.error("[Expo] Async Admit Card WhatsApp error:", err.message);
+        await ExpoRegistration.updateOne(
+          { _id: claimed._id },
+          {
+            $set: {
+              admitCardWhatsAppStatus: "FAILED",
+              admitCardError: err.message || "WhatsApp dispatch error",
+            },
+          }
+        ).catch(() => {});
+      });
+  }
+
+  return reg;
+}
 
 function rzAuth() {
   const keyId = process.env.RAZORPAY_KEY_ID;
@@ -136,8 +221,13 @@ r.post("/verify", async (req, res) => {
     return res.status(404).json({ error: "Expo registration record not found." });
   }
 
-  // If already confirmed, return success (idempotent)
+  if (reg.razorpayOrderId && reg.razorpayOrderId !== orderId) {
+    return res.status(400).json({ error: "Payment order ID mismatch." });
+  }
+
+  // If already confirmed, ensure WhatsApp admit card dispatch was attempted (idempotent)
   if (reg.status === "CONFIRMED" && reg.paymentStatus === "SUCCESS") {
+    await confirmExpoRegistration(reg, { orderId, paymentId, signature });
     return res.json({
       success: true,
       message: "Registration already confirmed.",
@@ -161,29 +251,43 @@ r.post("/verify", async (req, res) => {
     return res.status(400).json({ error: "Invalid payment verification signature." });
   }
 
-  // Assign sequential registration number atomically if not assigned
-  if (!reg.registrationNumber) {
-    const seq = await Counter.findOneAndUpdate(
-      { _id: "EXPO27" },
-      { $inc: { seq: 1 } },
-      { new: true, upsert: true, setDefaultsOnInsert: true }
-    );
-    reg.registrationNumber = `EXPO27-${seq.seq + 1000}`;
-  }
-
-  reg.status = "CONFIRMED";
-  reg.paymentStatus = "SUCCESS";
-  reg.razorpayOrderId = orderId;
-  reg.razorpayPaymentId = paymentId;
-  reg.razorpaySignature = signature;
-  reg.confirmedAt = new Date();
-  await reg.save();
+  await confirmExpoRegistration(reg, { orderId, paymentId, signature });
 
   res.json({
     success: true,
     message: "Registration and payment confirmed successfully!",
     registration: reg,
   });
+});
+
+/**
+ * 2b. Stream Official Expo 2027 Admit Card PDF (for WhatsApp Delivery & Student Download)
+ */
+r.get(["/admit-card/:token", "/admit-card/:token.pdf"], async (req, res) => {
+  const token = (req.params.token || "").replace(/\.pdf$/i, "").trim();
+  const query = token.toUpperCase().startsWith("EXPO27-")
+    ? { registrationNumber: token.toUpperCase() }
+    : /^[0-9a-fA-F]{24}$/.test(token)
+      ? { _id: token }
+      : null;
+
+  if (!query) {
+    return res.status(404).send("Expo admit card not found.");
+  }
+
+  const reg = await ExpoRegistration.findOne({
+    ...query,
+    status: "CONFIRMED",
+    paymentStatus: "SUCCESS",
+  });
+
+  if (!reg) {
+    return res
+      .status(404)
+      .send("Admit card not found or payment has not been completed.");
+  }
+
+  await expoAdmitPdf(res, reg);
 });
 
 /**

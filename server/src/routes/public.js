@@ -5,7 +5,8 @@ import crypto from "node:crypto";
 import { memoryUpload, validateUpload } from "../utils/uploads.js";
 import { uploadMedia, deleteMedia } from "../services/media.js";
 import QRCode from "qrcode";
-import { Registration, Payment, Settings, Audit } from "../models/index.js";
+import { Registration, Payment, Settings, Audit, ExpoRegistration } from "../models/index.js";
+import { confirmExpoRegistration } from "./expo.js";
 import { issueToken, authenticate } from "../middleware/auth.js";
 import {
   phone,
@@ -917,7 +918,26 @@ export async function captureRazorpay(orderId, paymentId) {
     providerOrderId: orderId,
     mode: "razorpay",
   });
-  if (!pay) throw notFound();
+  if (!pay) {
+    const expoReg = await ExpoRegistration.findOne({ razorpayOrderId: orderId });
+    if (!expoReg) throw notFound();
+    if (expoReg.status === "CONFIRMED" && expoReg.paymentStatus === "SUCCESS") {
+      return confirmExpoRegistration(expoReg, { orderId, paymentId });
+    }
+    const provider = await rzFetch(`payments/${encodeURIComponent(paymentId)}`);
+    if (
+      provider.order_id !== orderId ||
+      provider.status !== "captured" ||
+      provider.amount !== (expoReg.fee || 500) * 100 ||
+      provider.currency !== "INR"
+    ) {
+      throw Object.assign(
+        new Error("Provider payment is not captured or does not match Expo registration."),
+        { status: 400 },
+      );
+    }
+    return confirmExpoRegistration(expoReg, { orderId, paymentId });
+  }
   if (pay.status === "PAID") {
     if (pay.providerPaymentId !== paymentId)
       throw Object.assign(new Error("Different payment already recorded."), {
