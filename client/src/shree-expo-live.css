@@ -1,21 +1,25 @@
 /* ==========================================================================
-   Shree Expo 2027 — Clean Structured Paper Registration Form
-   Inspired by classic formal Registration Form sheet layout
+   Shree Expo 2027 — Structured Horizontal Label-Left / Input-Right Form
+   Clean, professional paper-sheet form, 100% mobile responsive
    Full Light Mode (:root) & Dark Mode ([data-theme="dark"]) support
    ========================================================================== */
 
 .expo-page {
   min-height: 100vh;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
   background-color: var(--page);
   color: var(--text);
-  padding: 28px 0 84px;
+  padding: 20px 0 72px;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .expo-shell {
-  max-width: 860px;
-  width: calc(100% - 28px);
+  max-width: 780px;
+  width: calc(100% - 24px);
   margin-inline: auto;
+  min-width: 0;
 }
 
 /* ==========================================================================
@@ -25,26 +29,28 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
   flex-wrap: wrap;
   background: var(--surface);
   border: 1px solid var(--edge);
   border-radius: 10px;
-  padding: 12px 16px;
-  margin-bottom: 22px;
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+  padding: 12px 14px;
+  margin-bottom: 18px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+  min-width: 0;
 }
 
 .expo-strip-left {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
+  flex: 1 1 240px;
   min-width: 0;
 }
 
 .expo-strip-thumb {
-  width: 66px;
-  height: 46px;
+  width: 60px;
+  height: 44px;
   border-radius: 6px;
   object-fit: cover;
   border: 1px solid var(--edge);
@@ -57,19 +63,26 @@
   transform: scale(1.04);
 }
 
+.expo-strip-meta {
+  min-width: 0;
+  flex: 1;
+}
+
 .expo-strip-meta strong {
   display: block;
-  font-size: 0.96rem;
+  font-size: 0.9rem;
   font-weight: 800;
   color: var(--text);
-  line-height: 1.25;
+  line-height: 1.3;
+  overflow-wrap: break-word;
 }
 
 .expo-strip-meta span {
   display: block;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   color: var(--muted);
   margin-top: 2px;
+  line-height: 1.35;
 }
 
 .expo-strip-actions {
@@ -86,12 +99,13 @@
   background: var(--surface-soft);
   border: 1px solid var(--edge);
   color: var(--text);
-  padding: 7px 13px;
+  padding: 7px 12px;
   border-radius: 8px;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.15s ease;
+  white-space: nowrap;
 }
 
 .expo-pill-btn:hover {
@@ -99,28 +113,41 @@
   color: var(--accent);
 }
 
+@media (max-width: 540px) {
+  .expo-strip-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .expo-pill-btn {
+    justify-content: center;
+  }
+}
+
 /* ==========================================================================
-   Paper Sheet Registration Form (Design Reference Match)
+   Paper Sheet Registration Form
    ========================================================================== */
 .expo-paper-sheet {
+  width: 100%;
+  box-sizing: border-box;
   background: var(--surface);
-  padding: 16px;
-  box-shadow:
-    10px 10px 0px rgba(15, 23, 42, 0.07),
-    0 12px 32px rgba(15, 23, 42, 0.08);
+  padding: 14px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
   border: 1px solid var(--edge);
+  border-radius: 6px;
   transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 [data-theme="dark"] .expo-paper-sheet {
-  box-shadow:
-    10px 10px 0px rgba(0, 0, 0, 0.35),
-    0 14px 36px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
 }
 
 .expo-paper-frame {
+  width: 100%;
+  box-sizing: border-box;
   border: 1.5px solid #475569;
-  padding: 36px 38px 28px;
+  padding: 30px 28px 24px;
   background: var(--surface);
 }
 
@@ -128,31 +155,33 @@
   border-color: #3d526e;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 600px) {
   .expo-paper-sheet {
-    padding: 10px;
+    padding: 8px;
   }
   .expo-paper-frame {
-    padding: 22px 14px 20px;
+    padding: 20px 12px 18px;
   }
 }
 
 /* Form Title Block */
 .expo-sheet-header {
   text-align: center;
-  margin-bottom: 24px;
+  margin-bottom: 22px;
 }
 
 .expo-sheet-school {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--muted);
   margin-bottom: 8px;
+  flex-wrap: wrap;
 }
 
 .expo-sheet-school img {
@@ -161,9 +190,9 @@
 }
 
 .expo-sheet-title {
-  font-size: clamp(1.45rem, 3.2vw, 2rem);
+  font-size: clamp(1.35rem, 4vw, 1.9rem);
   font-weight: 800;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text);
   margin: 0;
@@ -172,7 +201,8 @@
 
 .expo-title-rule {
   height: 1.5px;
-  max-width: 340px;
+  width: 100%;
+  max-width: 300px;
   margin: 10px auto 12px;
   background: var(--text);
   opacity: 0.65;
@@ -180,166 +210,253 @@
 }
 
 .expo-sheet-subtitle {
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   line-height: 1.5;
   color: var(--muted);
-  max-width: 560px;
+  max-width: 540px;
   margin: 0 auto;
 }
 
-/* Grid Rows */
-.expo-grid-2 {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 14px;
-}
-
-.expo-grid-3 {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px 14px;
-}
-
-@media (max-width: 640px) {
-  .expo-grid-2,
-  .expo-grid-3 {
-    grid-template-columns: 1fr;
-    gap: 10px;
-  }
-}
-
-.expo-col-span-2 {
-  grid-column: 1 / -1;
-}
-
-/* Soft Rectangular Field Block (Reference Match) */
-.expo-field-block {
-  background: #eff1f3;
-  border: 1px solid #e2e6ea;
+/* ==========================================================================
+   Section Header Bars (Reference Match)
+   ========================================================================== */
+.expo-section-bar {
+  background: #d3d5d7;
+  color: #111827;
+  text-align: center;
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 8px 12px;
+  margin: 18px 0 12px;
   border-radius: 3px;
-  padding: 9px 12px 8px;
+}
+
+[data-theme="dark"] .expo-section-bar {
+  background: #25364d;
+  color: #f1f5f9;
+}
+
+/* ==========================================================================
+   Horizontal Left-Label / Right-Input Rows (Desktop & Mobile Responsive)
+   ========================================================================== */
+.expo-rows-stack {
   display: flex;
   flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.expo-field-row {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 14px;
+  background: #eff1f3;
+  border: 1px solid #e2e6ea;
+  border-radius: 4px;
+  padding: 9px 12px;
+  width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
-[data-theme="dark"] .expo-field-block {
+[data-theme="dark"] .expo-field-row {
   background: #1a283c;
   border-color: #2c3f5a;
 }
 
-.expo-field-block:focus-within {
+.expo-field-row:focus-within {
   border-color: var(--accent);
   background: #e9eef3;
 }
 
-[data-theme="dark"] .expo-field-block:focus-within {
+[data-theme="dark"] .expo-field-row:focus-within {
   border-color: var(--accent);
   background: #1f3047;
 }
 
-.expo-field-block.has-error {
+.expo-field-row.has-error {
   border-color: var(--danger);
 }
 
-.expo-block-label {
-  font-size: 0.76rem;
-  font-weight: 600;
-  color: #334155;
-  margin-bottom: 4px;
-  display: flex;
+/* Mobile Layout: Keep Label Left Side & Input Right Side cleanly! */
+@media (max-width: 600px) {
+  .expo-field-row {
+    grid-template-columns: 108px minmax(0, 1fr);
+    gap: 6px 10px;
+    padding: 8px 10px;
+  }
+}
+
+@media (max-width: 380px) {
+  .expo-field-row {
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 6px 8px;
+    padding: 8px;
+  }
+}
+
+/* Override global styles.css `label:not(...) { flex-direction: column }` cleanly! */
+.expo-paper-frame label.expo-row-label,
+.expo-paper-frame span.expo-row-label {
+  display: inline-flex;
+  flex-direction: row;
   align-items: center;
+  justify-content: flex-start;
   gap: 4px;
-}
-
-[data-theme="dark"] .expo-block-label {
-  color: #cbd5e1;
-}
-
-.expo-block-label .req {
-  color: var(--danger);
-  font-weight: 700;
-}
-
-/* High-specificity input overrides so theme.css global input styles do not add rounded corners/double borders */
-.expo-paper-frame input.expo-block-input,
-.expo-paper-frame select.expo-block-select {
-  width: 100%;
-  min-height: 30px;
-  height: auto;
-  padding: 2px 0;
   margin: 0;
-  background: transparent;
-  border: none;
-  border-radius: 0;
+  padding: 0;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #1e293b;
+  text-align: left;
+  line-height: 1.3;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+[data-theme="dark"] .expo-paper-frame label.expo-row-label,
+[data-theme="dark"] .expo-paper-frame span.expo-row-label {
+  color: #e2e8f0;
+}
+
+@media (max-width: 600px) {
+  .expo-paper-frame label.expo-row-label,
+  .expo-paper-frame span.expo-row-label {
+    font-size: 0.78rem;
+  }
+}
+
+.expo-row-label .req {
+  color: var(--danger);
+  font-weight: 800;
+  display: inline;
+}
+
+.expo-row-control {
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Crisp Clean Input / Select Inside Right Side */
+.expo-paper-frame input.expo-row-input,
+.expo-paper-frame select.expo-row-select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  min-height: 38px;
+  height: auto;
+  padding: 7px 11px;
+  margin: 0;
+  background: var(--surface);
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
   box-shadow: none;
-  font-size: 0.94rem;
+  font-size: 0.9rem;
   font-weight: 600;
   color: var(--text);
   outline: none;
+  transition: border-color 0.15s ease;
+  text-overflow: ellipsis;
 }
 
-.expo-paper-frame input.expo-block-input::placeholder {
+[data-theme="dark"] .expo-paper-frame input.expo-row-input,
+[data-theme="dark"] .expo-paper-frame select.expo-row-select {
+  background: #131f30;
+  border-color: #334866;
+}
+
+.expo-paper-frame input.expo-row-input::placeholder {
   color: var(--muted);
-  opacity: 0.55;
+  opacity: 0.6;
   font-weight: 400;
+  font-size: 0.84rem;
 }
 
-.expo-paper-frame input.expo-block-input:focus,
-.expo-paper-frame select.expo-block-select:focus {
-  border: none;
-  box-shadow: none;
+.expo-paper-frame input.expo-row-input:focus,
+.expo-paper-frame select.expo-row-select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(18, 99, 132, 0.15);
   outline: none;
 }
 
-.expo-paper-frame select.expo-block-select {
+.expo-paper-frame select.expo-row-select {
   cursor: pointer;
 }
 
-.expo-paper-frame select.expo-block-select option {
+.expo-paper-frame select.expo-row-select option {
   background: var(--surface);
   color: var(--text);
 }
 
-.expo-block-err {
+@media (max-width: 600px) {
+  .expo-paper-frame input.expo-row-input,
+  .expo-paper-frame select.expo-row-select {
+    font-size: 0.84rem;
+    padding: 7px 9px;
+    min-height: 36px;
+  }
+}
+
+.expo-row-err {
   font-size: 0.72rem;
   font-weight: 600;
   color: var(--danger);
-  margin-top: 3px;
+  margin-top: 4px;
 }
 
-/* Square Checkbox Style for Gender (Reference Match: [ ] Male [ ] Female [ ] Other) */
+/* Gender Checkbox Options inside Right Column */
 .expo-checkbox-row {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 14px;
   flex-wrap: wrap;
-  min-height: 30px;
-  padding-top: 2px;
+  min-height: 36px;
+  padding: 4px 2px;
+}
+
+@media (max-width: 420px) {
+  .expo-checkbox-row {
+    gap: 10px;
+  }
 }
 
 .expo-checkbox-opt {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   background: none;
   border: none;
   padding: 2px 0;
   cursor: pointer;
-  font-size: 0.86rem;
+  font-size: 0.84rem;
   font-weight: 600;
   color: var(--text);
+}
+
+@media (max-width: 420px) {
+  .expo-checkbox-opt {
+    font-size: 0.78rem;
+    gap: 5px;
+  }
 }
 
 .expo-square-box {
   width: 15px;
   height: 15px;
-  border: 1.5px solid #334155;
+  border: 1.5px solid #475569;
   border-radius: 2px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   background: var(--surface);
+  flex-shrink: 0;
   transition: all 0.12s ease;
 }
 
@@ -354,74 +471,26 @@
   color: var(--accent-text);
 }
 
-/* Horizontal Divider */
-.expo-section-divider {
-  border: none;
-  border-top: 1px solid #94a3b8;
-  margin: 20px 0 18px;
-  opacity: 0.6;
-}
-
-/* Full-width Section Header Bar (Reference Match: CONTACT DETAILS / OTHER INFORMATIONS) */
-.expo-section-bar {
-  background: #d3d5d7;
-  color: #111827;
-  text-align: center;
-  font-size: 0.86rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  padding: 8px 14px;
-  margin: 18px 0 14px;
-  border-radius: 2px;
-}
-
-[data-theme="dark"] .expo-section-bar {
-  background: #25364d;
-  color: #f1f5f9;
-}
-
-/* Static Info Value inside Soft Block */
+/* Static Info & Fee Box inside Right Column */
 .expo-static-val {
   font-size: 0.88rem;
   font-weight: 700;
   color: var(--text);
-  padding: 3px 0 1px;
+  line-height: 1.4;
 }
 
-/* Payment Row (Reference Match: Label Block + [ ₹ | Amount ] Box) */
-.expo-fee-row {
-  display: grid;
-  grid-template-columns: 1.7fr 1fr;
-  gap: 12px 14px;
-  margin-top: 12px;
-}
-
-@media (max-width: 640px) {
-  .expo-fee-row {
-    grid-template-columns: 1fr;
-    gap: 10px;
+@media (max-width: 600px) {
+  .expo-static-val {
+    font-size: 0.8rem;
   }
-}
-
-.expo-currency-block {
-  background: #eff1f3;
-  border: 1px solid #e2e6ea;
-  border-radius: 3px;
-  padding: 6px 10px;
-  display: flex;
-  align-items: center;
-}
-
-[data-theme="dark"] .expo-currency-block {
-  background: #1a283c;
-  border-color: #2c3f5a;
 }
 
 .expo-currency-inner {
   width: 100%;
+  max-width: 240px;
   background: var(--surface);
   border: 1px solid #cbd5e1;
+  border-radius: 4px;
   padding: 7px 12px;
   display: flex;
   align-items: center;
@@ -431,18 +500,19 @@
 }
 
 [data-theme="dark"] .expo-currency-inner {
+  background: #131f30;
   border-color: #3a506d;
 }
 
 .expo-currency-symbol {
-  font-size: 1rem;
+  font-size: 0.98rem;
   color: var(--muted);
   padding-right: 10px;
   border-right: 1px solid var(--edge);
 }
 
 .expo-currency-amount {
-  font-size: 1.05rem;
+  font-size: 1rem;
   letter-spacing: 0.02em;
   color: var(--text);
 }
@@ -452,7 +522,7 @@
   font-size: 0.78rem;
   line-height: 1.5;
   color: var(--muted);
-  margin: 18px 0 14px;
+  margin: 16px 0 14px;
 }
 
 .expo-submit-action {
@@ -462,7 +532,7 @@
   color: var(--accent-text);
   border: none;
   border-radius: 6px;
-  font-size: 0.98rem;
+  font-size: 0.96rem;
   font-weight: 800;
   letter-spacing: 0.02em;
   cursor: pointer;
@@ -485,10 +555,10 @@
 
 .expo-sheet-website {
   text-align: center;
-  margin-top: 22px;
+  margin-top: 20px;
   font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   color: var(--muted);
   text-transform: uppercase;
 }
@@ -512,12 +582,12 @@
 .expo-pass-top {
   background: var(--surface-soft);
   border-bottom: 1px solid var(--edge);
-  padding: 20px 24px;
+  padding: 18px 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 14px;
+  gap: 12px;
 }
 
 .expo-pass-top-left {
@@ -527,19 +597,19 @@
 }
 
 .expo-pass-top-left img {
-  height: 42px;
+  height: 40px;
   width: auto;
 }
 
 .expo-pass-top-left h3 {
-  font-size: 1.05rem;
+  font-size: 1rem;
   font-weight: 800;
   margin: 0 0 2px;
   color: var(--text);
 }
 
 .expo-pass-top-left span {
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   color: var(--muted);
   text-transform: uppercase;
 }
@@ -561,30 +631,30 @@
 
 .expo-pass-reg-box small {
   display: block;
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 700;
   text-transform: uppercase;
 }
 
 .expo-pass-reg-box strong {
   display: block;
-  font-size: 1.15rem;
+  font-size: 1.1rem;
   font-weight: 900;
 }
 
 .expo-pass-body {
-  padding: 26px 24px;
+  padding: 22px 20px;
 }
 
 .expo-pass-event-title {
   text-align: center;
   border-bottom: 2px dashed var(--edge);
-  padding-bottom: 16px;
-  margin-bottom: 20px;
+  padding-bottom: 14px;
+  margin-bottom: 18px;
 }
 
 .expo-pass-event-title h2 {
-  font-size: 1.28rem;
+  font-size: 1.2rem;
   font-weight: 900;
   color: var(--accent);
   margin: 0 0 4px;
@@ -593,19 +663,25 @@
 .expo-pass-event-title p {
   color: var(--muted);
   margin: 0;
-  font-size: 0.84rem;
+  font-size: 0.82rem;
 }
 
 .expo-pass-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 14px 18px;
-  margin-bottom: 20px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+@media (max-width: 500px) {
+  .expo-pass-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .expo-pass-field label {
   display: block;
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   text-transform: uppercase;
   color: var(--muted);
   font-weight: 600;
@@ -614,38 +690,41 @@
 
 .expo-pass-field strong {
   display: block;
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   color: var(--text);
+  overflow-wrap: break-word;
 }
 
 .expo-pass-schedule {
   grid-column: 1 / -1;
   background: var(--surface-soft);
   border: 1px solid var(--edge);
-  padding: 12px 16px;
+  padding: 12px 14px;
   border-radius: 8px;
 }
 
 .expo-pass-schedule label {
   color: var(--accent);
   font-weight: 700;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   display: block;
   margin-bottom: 2px;
 }
 
 .expo-pass-schedule strong {
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   color: var(--text);
 }
 
 .expo-pass-foot {
   border-top: 1px solid var(--edge);
-  padding: 14px 24px;
+  padding: 12px 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 0.8rem;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.78rem;
   color: var(--muted);
   background: var(--surface-soft);
 }
@@ -654,7 +733,7 @@
   display: flex;
   gap: 12px;
   justify-content: center;
-  margin-top: 22px;
+  margin-top: 20px;
   flex-wrap: wrap;
 }
 
@@ -668,7 +747,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: 16px;
   z-index: 9999;
   backdrop-filter: blur(4px);
 }
@@ -679,7 +758,7 @@
   border-radius: 14px;
   max-width: 460px;
   width: 100%;
-  padding: 26px;
+  padding: 24px 20px;
   position: relative;
   box-shadow: 0 20px 45px rgba(0, 0, 0, 0.3);
   color: var(--text);
@@ -687,7 +766,7 @@
 
 .expo-modal-dialog.poster-modal {
   max-width: 780px;
-  padding: 16px;
+  padding: 14px;
 }
 
 .expo-modal-x {

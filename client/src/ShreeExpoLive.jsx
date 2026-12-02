@@ -398,243 +398,257 @@ export function ShreeExpoLive() {
               </div>
 
               <form onSubmit={handleSubmit} noValidate>
-                {/* TOP SECTION: Student Details */}
-                <div className="expo-grid-2">
-                  {/* 1. Name */}
+                {/* SECTION 1 BAR: STUDENT DETAILS */}
+                <div className="expo-section-bar" style={{ marginTop: 0 }}>
+                  STUDENT DETAILS
+                </div>
+
+                <div className="expo-rows-stack">
+                  {/* 1. Student Name */}
                   <div
-                    className={`expo-field-block ${fieldErrors.studentName ? "has-error" : ""}`}
+                    className={`expo-field-row ${fieldErrors.studentName ? "has-error" : ""}`}
                   >
-                    <label htmlFor="studentName" className="expo-block-label">
-                      Name : <span className="req">*</span>
+                    <label htmlFor="studentName" className="expo-row-label">
+                      <span>Name</span>
+                      <span className="req">*</span>
                     </label>
-                    <input
-                      id="studentName"
-                      type="text"
-                      required
-                      placeholder="Student Full Name"
-                      className="expo-block-input"
-                      value={form.studentName}
-                      onChange={(e) => {
-                        setForm({
-                          ...form,
-                          studentName: e.target.value.toUpperCase(),
-                        });
-                        if (fieldErrors.studentName)
-                          setFieldErrors({ ...fieldErrors, studentName: "" });
-                      }}
-                    />
-                    {fieldErrors.studentName && (
-                      <span className="expo-block-err">
-                        {fieldErrors.studentName}
-                      </span>
-                    )}
+                    <div className="expo-row-control">
+                      <input
+                        id="studentName"
+                        type="text"
+                        required
+                        placeholder="Student Full Name"
+                        className="expo-row-input"
+                        value={form.studentName}
+                        onChange={(e) => {
+                          setForm({
+                            ...form,
+                            studentName: e.target.value.toUpperCase(),
+                          });
+                          if (fieldErrors.studentName)
+                            setFieldErrors({ ...fieldErrors, studentName: "" });
+                        }}
+                      />
+                      {fieldErrors.studentName && (
+                        <span className="expo-row-err">
+                          {fieldErrors.studentName}
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   {/* 2. Class */}
                   <div
-                    className={`expo-field-block ${fieldErrors.studentClass ? "has-error" : ""}`}
+                    className={`expo-field-row ${fieldErrors.studentClass ? "has-error" : ""}`}
                   >
-                    <label htmlFor="studentClass" className="expo-block-label">
-                      Class : <span className="req">*</span>
+                    <label htmlFor="studentClass" className="expo-row-label">
+                      <span>Class</span>
+                      <span className="req">*</span>
                     </label>
-                    <select
-                      id="studentClass"
-                      className="expo-block-select"
-                      value={form.studentClass}
-                      onChange={(e) => {
-                        setForm({ ...form, studentClass: e.target.value });
-                        if (fieldErrors.studentClass)
-                          setFieldErrors({ ...fieldErrors, studentClass: "" });
-                      }}
-                    >
-                      {CLASS_OPTIONS.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </select>
-                    {fieldErrors.studentClass && (
-                      <span className="expo-block-err">
-                        {fieldErrors.studentClass}
-                      </span>
-                    )}
+                    <div className="expo-row-control">
+                      <select
+                        id="studentClass"
+                        className="expo-row-select"
+                        value={form.studentClass}
+                        onChange={(e) => {
+                          setForm({ ...form, studentClass: e.target.value });
+                          if (fieldErrors.studentClass)
+                            setFieldErrors({ ...fieldErrors, studentClass: "" });
+                        }}
+                      >
+                        {CLASS_OPTIONS.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </select>
+                      {fieldErrors.studentClass && (
+                        <span className="expo-row-err">
+                          {fieldErrors.studentClass}
+                        </span>
+                      )}
+                    </div>
                   </div>
 
-                  {/* 3. Address */}
-                  <div
-                    className={`expo-field-block expo-col-span-2 ${fieldErrors.address ? "has-error" : ""}`}
-                  >
-                    <label htmlFor="address" className="expo-block-label">
-                      Address : <span className="req">*</span>
-                    </label>
-                    <input
-                      id="address"
-                      type="text"
-                      required
-                      placeholder="House / Village / Street, Tehsil, District, State"
-                      className="expo-block-input"
-                      value={form.address}
-                      onChange={(e) => {
-                        setForm({
-                          ...form,
-                          address: e.target.value.toUpperCase(),
-                        });
-                        if (fieldErrors.address)
-                          setFieldErrors({ ...fieldErrors, address: "" });
-                      }}
-                    />
-                    {fieldErrors.address && (
-                      <span className="expo-block-err">
-                        {fieldErrors.address}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <hr className="expo-section-divider" />
-
-                {/* SECTION 1 BAR: GUARDIAN & CONTACT DETAILS */}
-                <div className="expo-section-bar">CONTACT DETAILS</div>
-
-                <div className="expo-grid-2">
-                  {/* 4. Father's Name */}
-                  <div
-                    className={`expo-field-block ${fieldErrors.fatherName ? "has-error" : ""}`}
-                  >
-                    <label htmlFor="fatherName" className="expo-block-label">
-                      Father's Name : <span className="req">*</span>
-                    </label>
-                    <input
-                      id="fatherName"
-                      type="text"
-                      required
-                      placeholder="Father / Guardian Full Name"
-                      className="expo-block-input"
-                      value={form.fatherName}
-                      onChange={(e) => {
-                        setForm({
-                          ...form,
-                          fatherName: e.target.value.toUpperCase(),
-                        });
-                        if (fieldErrors.fatherName)
-                          setFieldErrors({ ...fieldErrors, fatherName: "" });
-                      }}
-                    />
-                    {fieldErrors.fatherName && (
-                      <span className="expo-block-err">
-                        {fieldErrors.fatherName}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* 5. Phone Number */}
-                  <div
-                    className={`expo-field-block ${fieldErrors.phone ? "has-error" : ""}`}
-                  >
-                    <label htmlFor="phone" className="expo-block-label">
-                      Phone Number (WhatsApp) : <span className="req">*</span>
-                    </label>
-                    <input
-                      id="phone"
-                      type="tel"
-                      inputMode="numeric"
-                      maxLength={10}
-                      required
-                      placeholder="10-digit Mobile Number"
-                      className="expo-block-input"
-                      value={form.phone}
-                      onChange={(e) => {
-                        const val = e.target.value
-                          .replace(/\D/g, "")
-                          .slice(0, 10);
-                        setForm({ ...form, phone: val });
-                        if (fieldErrors.phone)
-                          setFieldErrors({ ...fieldErrors, phone: "" });
-                      }}
-                    />
-                    {fieldErrors.phone && (
-                      <span className="expo-block-err">{fieldErrors.phone}</span>
-                    )}
-                  </div>
-
-                  {/* 6. Gender (Checkbox style matching reference) */}
-                  <div className="expo-field-block expo-col-span-2">
-                    <span className="expo-block-label">
-                      Gender : <span className="req">*</span>
+                  {/* 3. Gender */}
+                  <div className="expo-field-row">
+                    <span className="expo-row-label">
+                      <span>Gender</span>
+                      <span className="req">*</span>
                     </span>
-                    <div className="expo-checkbox-row" role="radiogroup" aria-label="Gender">
-                      {[
-                        { val: "MALE", label: "Male" },
-                        { val: "FEMALE", label: "Female" },
-                        { val: "OTHER", label: "Other" },
-                      ].map((g) => {
-                        const isChecked = form.gender === g.val;
-                        return (
-                          <button
-                            key={g.val}
-                            type="button"
-                            role="radio"
-                            aria-checked={isChecked}
-                            className={`expo-checkbox-opt ${isChecked ? "checked" : ""}`}
-                            onClick={() => setForm({ ...form, gender: g.val })}
-                          >
-                            <span className="expo-square-box">
-                              {isChecked && <Check size={11} strokeWidth={3.5} />}
-                            </span>
-                            <span>{g.label}</span>
-                          </button>
-                        );
-                      })}
+                    <div className="expo-row-control">
+                      <div
+                        className="expo-checkbox-row"
+                        role="radiogroup"
+                        aria-label="Gender"
+                      >
+                        {[
+                          { val: "MALE", label: "Male" },
+                          { val: "FEMALE", label: "Female" },
+                          { val: "OTHER", label: "Other" },
+                        ].map((g) => {
+                          const isChecked = form.gender === g.val;
+                          return (
+                            <button
+                              key={g.val}
+                              type="button"
+                              role="radio"
+                              aria-checked={isChecked}
+                              className={`expo-checkbox-opt ${isChecked ? "checked" : ""}`}
+                              onClick={() => setForm({ ...form, gender: g.val })}
+                            >
+                              <span className="expo-square-box">
+                                {isChecked && <Check size={11} strokeWidth={3.5} />}
+                              </span>
+                              <span>{g.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
                 </div>
 
-                {/* SECTION 2 BAR: OTHER INFORMATIONS */}
-                <div className="expo-section-bar">OTHER INFORMATIONS</div>
+                {/* SECTION 2 BAR: GUARDIAN & CONTACT DETAILS */}
+                <div className="expo-section-bar">CONTACT DETAILS</div>
 
-                {/* 3-Column Event Details (matching Start Date | End Date | Time) */}
-                <div className="expo-grid-3">
-                  <div className="expo-field-block">
-                    <span className="expo-block-label">Event Date :</span>
-                    <span className="expo-static-val">12th January 2027</span>
+                <div className="expo-rows-stack">
+                  {/* 4. Father's Name */}
+                  <div
+                    className={`expo-field-row ${fieldErrors.fatherName ? "has-error" : ""}`}
+                  >
+                    <label htmlFor="fatherName" className="expo-row-label">
+                      <span>Father Name</span>
+                      <span className="req">*</span>
+                    </label>
+                    <div className="expo-row-control">
+                      <input
+                        id="fatherName"
+                        type="text"
+                        required
+                        placeholder="Father / Guardian Name"
+                        className="expo-row-input"
+                        value={form.fatherName}
+                        onChange={(e) => {
+                          setForm({
+                            ...form,
+                            fatherName: e.target.value.toUpperCase(),
+                          });
+                          if (fieldErrors.fatherName)
+                            setFieldErrors({ ...fieldErrors, fatherName: "" });
+                        }}
+                      />
+                      {fieldErrors.fatherName && (
+                        <span className="expo-row-err">
+                          {fieldErrors.fatherName}
+                        </span>
+                      )}
+                    </div>
                   </div>
 
-                  <div className="expo-field-block">
-                    <span className="expo-block-label">Venue :</span>
-                    <span className="expo-static-val">
-                      Shree Ram Public School
-                    </span>
+                  {/* 5. Phone Number */}
+                  <div
+                    className={`expo-field-row ${fieldErrors.phone ? "has-error" : ""}`}
+                  >
+                    <label htmlFor="phone" className="expo-row-label">
+                      <span>Phone No.</span>
+                      <span className="req">*</span>
+                    </label>
+                    <div className="expo-row-control">
+                      <input
+                        id="phone"
+                        type="tel"
+                        inputMode="numeric"
+                        maxLength={10}
+                        required
+                        placeholder="10-digit WhatsApp Number"
+                        className="expo-row-input"
+                        value={form.phone}
+                        onChange={(e) => {
+                          const val = e.target.value
+                            .replace(/\D/g, "")
+                            .slice(0, 10);
+                          setForm({ ...form, phone: val });
+                          if (fieldErrors.phone)
+                            setFieldErrors({ ...fieldErrors, phone: "" });
+                        }}
+                      />
+                      {fieldErrors.phone && (
+                        <span className="expo-row-err">{fieldErrors.phone}</span>
+                      )}
+                    </div>
                   </div>
 
-                  <div className="expo-field-block">
-                    <span className="expo-block-label">Category :</span>
-                    <span className="expo-static-val">Shree Expo 2027</span>
+                  {/* 6. Address */}
+                  <div
+                    className={`expo-field-row ${fieldErrors.address ? "has-error" : ""}`}
+                  >
+                    <label htmlFor="address" className="expo-row-label">
+                      <span>Address</span>
+                      <span className="req">*</span>
+                    </label>
+                    <div className="expo-row-control">
+                      <input
+                        id="address"
+                        type="text"
+                        required
+                        placeholder="Village / Street, City, District"
+                        className="expo-row-input"
+                        value={form.address}
+                        onChange={(e) => {
+                          setForm({
+                            ...form,
+                            address: e.target.value.toUpperCase(),
+                          });
+                          if (fieldErrors.address)
+                            setFieldErrors({ ...fieldErrors, address: "" });
+                        }}
+                      />
+                      {fieldErrors.address && (
+                        <span className="expo-row-err">
+                          {fieldErrors.address}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
 
-                {/* Fee Split Row (matching Annual Payment + [ ₹ | 500 ]) */}
-                <div className="expo-fee-row">
-                  <div className="expo-field-block">
-                    <span className="expo-block-label">
-                      Expo Registration Fee (Official Pass) :
-                    </span>
-                    <span className="expo-static-val">
-                      Paid via Razorpay (UPI / QR / Card / Netbanking)
-                    </span>
+                {/* SECTION 3 BAR: OTHER INFORMATIONS */}
+                <div className="expo-section-bar">OTHER INFORMATIONS</div>
+
+                <div className="expo-rows-stack">
+                  <div className="expo-field-row">
+                    <span className="expo-row-label">Event Date</span>
+                    <div className="expo-row-control">
+                      <span className="expo-static-val">12th January 2027</span>
+                    </div>
                   </div>
 
-                  <div className="expo-currency-block">
-                    <div className="expo-currency-inner">
-                      <span className="expo-currency-symbol">₹</span>
-                      <span className="expo-currency-amount">500 ONLY</span>
+                  <div className="expo-field-row">
+                    <span className="expo-row-label">Venue</span>
+                    <div className="expo-row-control">
+                      <span className="expo-static-val">
+                        Shree Ram Public School
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="expo-field-row">
+                    <span className="expo-row-label">Registration Fee</span>
+                    <div className="expo-row-control">
+                      <div className="expo-currency-inner">
+                        <span className="expo-currency-symbol">₹</span>
+                        <span className="expo-currency-amount">500 ONLY</span>
+                      </div>
                     </div>
                   </div>
                 </div>
 
                 <p className="expo-bottom-note">
-                  Note: Immediately after completing the ₹500 online payment, your
-                  official Shree Expo 2027 Entry Pass (EXPO27-XXXX) will be
-                  generated on screen for printing or PDF download.
+                  Note: Immediately after completing the ₹500 online payment via
+                  UPI, QR, Card or Netbanking, your official Shree Expo 2027
+                  Entry Pass (EXPO27-XXXX) will be generated on screen for
+                  printing or PDF download.
                 </p>
 
                 <button
