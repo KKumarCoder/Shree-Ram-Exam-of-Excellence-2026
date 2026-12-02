@@ -46,6 +46,7 @@ import { sendCertificateEmail } from "../services/certificateEmail.js";
 import { sendCertificateWhatsApp } from "../services/apitxt/index.js";
 import { processEligibleCertificates } from "../services/certificateWorker.js";
 import adminWhatsAppRoutes from "./adminWhatsApp.js";
+import adminExpoRoutes from "./adminExpo.js";
 const r = express.Router();
 const writable = adminRoles("SUPER_ADMIN", "ADMIN");
 const verifier = adminRoles("SUPER_ADMIN", "ADMIN", "PAYMENT_VERIFIER");
@@ -82,6 +83,7 @@ r.post("/logout", (req, res) =>
 );
 r.use(authenticate("admin"));
 r.use("/whatsapp", adminWhatsAppRoutes);
+r.use("/expo", adminExpoRoutes);
 r.get("/me", (req, res) =>
   res.json({ email: req.admin.email, role: req.admin.role }),
 );

@@ -15,9 +15,9 @@ import {
   Shield,
   LogOut,
   X,
+  Sparkles,
 } from "lucide-react";
 import { img } from "../api.js";
-import { ThemeSegmentedControl } from "../components/ResponsiveUI.jsx";
 
 export function AdminSidebar({
   active,
@@ -54,6 +54,12 @@ export function AdminSidebar({
           label: "Registrations",
           icon: Users,
           badge: stats?.total,
+        },
+        {
+          id: "shree_expo",
+          label: "ShreeExpo",
+          icon: Sparkles,
+          badge: stats?.expoTotal > 0 ? stats.expoTotal : null,
         },
         {
           id: "payments",
@@ -217,10 +223,6 @@ export function AdminSidebar({
         ))}
 
         <div className="erp-sidebar-footer">
-          <div style={{ display: "flex", justifyContent: "center", marginBottom: "10px" }}>
-            <ThemeSegmentedControl />
-          </div>
-
           <div className="erp-sidebar-info-card">
             <Shield size={20} />
             <div>

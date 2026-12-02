@@ -297,6 +297,7 @@ export async function getAdminDashboardMetrics() {
     resumedApplications,
     settingsDoc,
     class11StreamsAgg,
+    expoTotal,
   ] = await Promise.all([
     Registration.db
       .collection("reminderlogs")
@@ -326,6 +327,10 @@ export async function getAdminDashboardMetrics() {
         },
       },
     ]),
+    Registration.db
+      .collection("exporegistrations")
+      .countDocuments({})
+      .catch(() => 0),
   ]);
 
   const class11Streams = {
@@ -364,6 +369,7 @@ export async function getAdminDashboardMetrics() {
     reminderFailures,
     resumedApplications,
     remindersEnabled,
+    expoTotal,
   };
 }
 
