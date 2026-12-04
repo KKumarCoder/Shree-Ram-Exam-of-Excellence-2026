@@ -839,12 +839,50 @@ async function rzFetch(route, init = {}) {
   }
   return response.json();
 }
+async function tryReconcileOrderPayment(orderId, expectedAmountRupees) {
+  if (!orderId) return null;
+  const list = await rzFetch(`orders/${encodeURIComponent(orderId)}/payments`);
+  const payments = Array.isArray(list?.items) ? list.items : [];
+  const expectedPaise = Number(expectedAmountRupees) * 100;
+  let match = payments.find(
+    (p) =>
+      p.status === "captured" &&
+      p.amount === expectedPaise &&
+      p.currency === "INR"
+  );
+  if (!match) {
+    const authPay = payments.find(
+      (p) =>
+        p.status === "authorized" &&
+        p.amount === expectedPaise &&
+        p.currency === "INR"
+    );
+    if (authPay) {
+      match = await rzFetch(
+        `payments/${encodeURIComponent(authPay.id)}/capture`,
+        {
+          method: "POST",
+          body: JSON.stringify({ amount: expectedPaise, currency: "INR" }),
+        }
+      );
+    }
+  }
+  if (!match?.id) return null;
+  return captureRazorpay(orderId, match.id);
+}
+
 r.post(
   "/registrations/razorpay/order",
   authenticate("draft"),
   async (req, res) => {
     const s = await getOwn(req),
       settings = await publicSettings();
+    if (s.status === "CONFIRMED") {
+      return res.json({
+        alreadyConfirmed: true,
+        registration: safeRegistration(s),
+      });
+    }
     if (settings.paymentMode !== "razorpay" && settings.paymentMode !== "both")
       return res
         .status(400)
@@ -870,6 +908,16 @@ r.post(
       amount: settings.fee,
     }).sort({ createdAt: -1 });
     if (prior && Date.now() - prior.createdAt.getTime() < 15 * 60 * 1000) {
+      const reconciled = await tryReconcileOrderPayment(
+        prior.providerOrderId,
+        prior.amount
+      ).catch(() => null);
+      if (reconciled?.status === "CONFIRMED") {
+        return res.json({
+          alreadyConfirmed: true,
+          registration: safeRegistration(reconciled),
+        });
+      }
       if (s.status !== "PAYMENT_PENDING" || !s.paymentId) {
         s.paymentId = prior._id;
         s.paymentMode = "razorpay";
@@ -952,7 +1000,21 @@ export async function captureRazorpay(orderId, paymentId) {
       ? s
       : confirmRegistration(s._id, "razorpay-recovery");
   }
-  const provider = await rzFetch(`payments/${encodeURIComponent(paymentId)}`);
+  let provider = await rzFetch(`payments/${encodeURIComponent(paymentId)}`);
+  if (
+    provider.order_id === orderId &&
+    provider.status === "authorized" &&
+    provider.amount === pay.amount * 100 &&
+    provider.currency === "INR"
+  ) {
+    provider = await rzFetch(
+      `payments/${encodeURIComponent(paymentId)}/capture`,
+      {
+        method: "POST",
+        body: JSON.stringify({ amount: pay.amount * 100, currency: "INR" }),
+      }
+    );
+  }
   if (
     provider.order_id !== orderId ||
     provider.status !== "captured" ||
@@ -1023,6 +1085,117 @@ r.post(
     });
   },
 );
+
+r.post(
+  "/registrations/razorpay/reconcile",
+  authenticate("draft"),
+  async (req, res) => {
+    const s = await getOwn(req);
+    if (s.status === "CONFIRMED") {
+      return res.json({
+        confirmed: true,
+        registration: safeRegistration(s),
+      });
+    }
+    const orderId = req.body?.orderId;
+    const payQuery = {
+      registrationId: s._id,
+      mode: "razorpay",
+      ...(typeof orderId === "string" && orderId
+        ? { providerOrderId: orderId }
+        : { status: "PENDING" }),
+    };
+    const pay = await Payment.findOne(payQuery).sort({ createdAt: -1 });
+    if (!pay) {
+      return res.json({ confirmed: false });
+    }
+    if (pay.status === "PAID") {
+      const confirmed = await confirmRegistration(s._id, "razorpay-reconcile");
+      return res.json({
+        confirmed: true,
+        registration: safeRegistration(confirmed),
+      });
+    }
+    const confirmed = await tryReconcileOrderPayment(
+      pay.providerOrderId,
+      pay.amount
+    ).catch(() => null);
+    if (confirmed?.status === "CONFIRMED") {
+      return res.json({
+        confirmed: true,
+        registration: safeRegistration(confirmed),
+      });
+    }
+    res.json({ confirmed: false });
+  }
+);
+
+r.all("/registrations/razorpay/callback", async (req, res) => {
+  const src = req.method === "POST" ? req.body || {} : req.query || {};
+  const orderId = src.razorpay_order_id;
+  const paymentId = src.razorpay_payment_id;
+  const signature = src.razorpay_signature;
+
+  const baseFrontend =
+    process.env.FRONTEND_URL &&
+    !process.env.FRONTEND_URL.includes("localhost")
+      ? process.env.FRONTEND_URL.replace(/\/+$/, "")
+      : "https://shreeolympiad.srpskanhra.com";
+
+  if (
+    typeof orderId === "string" &&
+    typeof paymentId === "string" &&
+    typeof signature === "string"
+  ) {
+    try {
+      const expected = crypto
+        .createHmac(
+          "sha256",
+          requireConfigured(
+            process.env.RAZORPAY_KEY_SECRET,
+            "RAZORPAY_KEY_SECRET"
+          )
+        )
+        .update(`${orderId}|${paymentId}`)
+        .digest("hex");
+      const a = Buffer.from(expected);
+      const b = Buffer.from(signature);
+      if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+        return res.redirect(
+          303,
+          `${baseFrontend}/status?payment_error=${encodeURIComponent(
+            "Invalid payment signature."
+          )}`
+        );
+      }
+      const confirmed = await captureRazorpay(orderId, paymentId);
+      const ref = confirmed?.registrationNumber || confirmed?.applicationRef || "";
+      const phone = confirmed?.guardianPhone || "";
+      return res.redirect(
+        303,
+        `${baseFrontend}/status?ref=${encodeURIComponent(
+          ref
+        )}&phone=${encodeURIComponent(phone)}&paid=1`
+      );
+    } catch (err) {
+      return res.redirect(
+        303,
+        `${baseFrontend}/status?payment_error=${encodeURIComponent(
+          err.message || "Payment verification failed."
+        )}`
+      );
+    }
+  }
+
+  const errDesc =
+    src["error[description]"] ||
+    src.error_description ||
+    "Payment was not completed. Please try again.";
+  return res.redirect(
+    303,
+    `${baseFrontend}/status?payment_error=${encodeURIComponent(errDesc)}`
+  );
+});
 r.post("/status/request", async (req, res) => {
   const data = parse(lookupSchema, req.body);
   const query = { guardianPhone: data.phone };

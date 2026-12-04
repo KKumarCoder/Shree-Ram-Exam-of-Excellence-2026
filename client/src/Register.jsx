@@ -57,6 +57,11 @@ import {
   fieldMaxLength,
 } from "./registrationValidation.js";
 import { translations } from "./registrationTranslations.js";
+import {
+  loadRazorpayScript,
+  openRazorpayCheckout,
+  InAppBrowserNotice,
+} from "./razorpayHelper.jsx";
 import "./registration-progress.css";
 
 const initialForm = {
@@ -412,140 +417,68 @@ export function Register({ settings, loading, settingsError, reloadSettings }) {
   // ==========================================
   // RAZORPAY GATEWAY SDK LOADER & LAUNCHER
   // ==========================================
-  const loadRazorpayScript = () =>
-    new Promise((resolve) => {
-      if (typeof window !== "undefined" && window.Razorpay) return resolve(true);
-      const script = document.createElement("script");
-      script.src = "https://checkout.razorpay.com/v1/checkout.js";
-      script.async = true;
-      script.onload = () => resolve(true);
-      script.onerror = () => resolve(false);
-      document.body.appendChild(script);
-    });
-
   const launchRazorpayCheckout = async (activeReg = null) => {
     const reg = activeReg || registration;
-    const loaded = await loadRazorpayScript();
-    if (!loaded) {
-      throw new Error(
-        "Failed to load Razorpay payment gateway. Please check your internet connection."
-      );
-    }
-
     const { data } = await api.post(
       "/registrations/razorpay/order",
       { termsAccepted: true },
       { headers: draftHeaders() }
     );
 
+    if (data?.alreadyConfirmed && data?.registration) {
+      setRegistration(data.registration);
+      setWizardStep(5);
+      notify.success("Payment already confirmed!");
+      return;
+    }
+
     const studentName = reg?.studentName || form.studentName;
     const studentEmail = reg?.email || form.email;
     const guardianPhone =
       reg?.guardianPhone || form.guardianPhone || form.phone;
 
-    return new Promise((resolve) => {
-      const options = {
-        key: data.key,
-        amount: data.amount,
-        currency: data.currency || "INR",
-        name: "Shree Ram Public School",
-        description: `Shree Olympiad 2027 Registration Fee — ${studentName}`,
-        image: window.location.origin + "/images/school-logo.png",
-        order_id: data.orderId,
-        prefill: {
-          name: studentName,
-          email: studentEmail || `student_${guardianPhone}@shreeolympiad.in`,
-          contact: guardianPhone,
-          method: "upi",
-        },
-        config: {
-          display: {
-            blocks: {
-              upi: {
-                name: "Pay via UPI (Google Pay, PhonePe, Paytm)",
-                instruments: [
-                  {
-                    method: "upi",
-                  },
-                ],
-              },
-              card: {
-                name: "Debit & Credit Cards",
-                instruments: [
-                  {
-                    method: "card",
-                  },
-                ],
-              },
-              netbanking: {
-                name: "Net Banking (All Indian Banks)",
-                instruments: [
-                  {
-                    method: "netbanking",
-                  },
-                ],
-              },
-              wallet: {
-                name: "Wallets",
-                instruments: [
-                  {
-                    method: "wallet",
-                  },
-                ],
-              },
-            },
-            sequence: ["block.upi", "block.card", "block.netbanking", "block.wallet"],
-            preferences: {
-              show_default_blocks: true,
-            },
-          },
-        },
-        theme: {
-          color: "#073657",
-        },
-        modal: {
-          backdropclose: false,
-          escape: false,
-          ondismiss: () => {
-            notify.info(
-              `Payment window closed. Click 'Submit & Pay' to complete your ₹${settings.fee || 2} fee payment anytime.`
-            );
-            resolve(false);
-          },
-        },
-        handler: async (response) => {
-          try {
-            setBusy(true);
-            const verifyRes = await api.post(
-              "/registrations/razorpay/verify",
-              {
-                orderId: response.razorpay_order_id,
-                paymentId: response.razorpay_payment_id,
-                signature: response.razorpay_signature,
-              },
-              { headers: draftHeaders() }
-            );
-
-            setRegistration(verifyRes.data.registration);
-            setWizardStep(5);
-            notify.success("Payment success");
-            resolve(true);
-          } catch (err) {
-            notify.error(err.message || "Payment verification failed.");
-            resolve(false);
-          } finally {
-            setBusy(false);
-          }
-        },
-      };
-
-      const rzp = new window.Razorpay(options);
-      rzp.on("payment.failed", (response) => {
-        const desc =
-          response.error?.description || "Payment failed. Please try again.";
-        notify.error(desc);
-      });
-      rzp.open();
+    await openRazorpayCheckout({
+      orderId: data.orderId,
+      keyId: data.key,
+      amount: data.amount,
+      currency: data.currency || "INR",
+      name: "Shree Ram Public School",
+      description: `Shree Olympiad 2027 Registration Fee — ${studentName}`,
+      prefill: {
+        name: studentName,
+        email: studentEmail || `student_${guardianPhone}@shreeolympiad.in`,
+        contact: guardianPhone,
+      },
+      callbackUrl: `${window.location.origin}/api/registrations/razorpay/callback`,
+      verifyPayment: async ({ orderId, paymentId, signature }) => {
+        const verifyRes = await api.post(
+          "/registrations/razorpay/verify",
+          { orderId, paymentId, signature },
+          { headers: draftHeaders() }
+        );
+        return verifyRes.data.registration;
+      },
+      reconcilePayment: async (orderId) => {
+        const recRes = await api.post(
+          "/registrations/razorpay/reconcile",
+          { orderId },
+          { headers: draftHeaders() }
+        );
+        return recRes.data?.confirmed ? recRes.data.registration : null;
+      },
+      onConfirmed: (confirmedReg) => {
+        setRegistration(confirmedReg);
+        setWizardStep(5);
+        notify.success("Payment success");
+      },
+      onDismiss: () => {
+        notify.info(
+          `Payment window closed. Click 'Submit & Pay' to complete your ₹${settings.fee || 2} fee payment anytime.`
+        );
+      },
+      onError: (desc) => {
+        notify.error(desc || "Payment failed. Please try again.");
+      },
     });
   };
 
@@ -1023,13 +956,9 @@ export function Register({ settings, loading, settingsError, reloadSettings }) {
         {settingsError && (
           <div
             className="gov-instructions-card"
-            style={{
-              borderLeftColor: "var(--danger-fg, #DC2626)",
-              background: "var(--danger-bg, #FEF2F2)",
-              marginBottom: "16px",
-            }}
+            style={{ borderLeftColor: "#DC2626", background: "#FEF2F2", marginBottom: "16px" }}
           >
-            <div className="gov-instructions-head" style={{ color: "var(--danger-fg, #DC2626)" }}>
+            <div className="gov-instructions-head" style={{ color: "#DC2626" }}>
               <AlertCircle size={16} />
               <span>{settingsError}</span>
             </div>
@@ -1626,6 +1555,8 @@ export function Register({ settings, loading, settingsError, reloadSettings }) {
               )}
             </div>
 
+            <InAppBrowserNotice />
+
             {/* Submit Action */}
             <div className="shree-submit-row">
               <button
@@ -1661,9 +1592,9 @@ export function Register({ settings, loading, settingsError, reloadSettings }) {
               <div
                 className="gov-review-notice-box"
                 style={{
-                  background: "var(--success-bg, #ECFDF5)",
-                  borderColor: "var(--success-border, #A7F3D0)",
-                  color: "var(--success-fg, #065F46)",
+                  background: "#ECFDF5",
+                  borderColor: "#A7F3D0",
+                  color: "#065F46",
                 }}
               >
                 <div
@@ -1672,10 +1603,10 @@ export function Register({ settings, loading, settingsError, reloadSettings }) {
                 >
                   ✓ {"Registration Confirmed"}
                 </div>
-                <strong style={{ color: "var(--success-fg, #065F46)" }}>
+                <strong style={{ color: "#065F46" }}>
                   {"Payment Verified & Official Admit Card Issued Successfully!"}
                 </strong>
-                <p style={{ color: "var(--success-fg, #047857)" }}>
+                <p style={{ color: "#047857" }}>
                   {"Your permanent registration number has been assigned. You can now download your Admit Card and Payment Receipt below."}
                 </p>
               </div>
@@ -1932,7 +1863,7 @@ export function Register({ settings, loading, settingsError, reloadSettings }) {
                   onSubmit={handleResumeVerify}
                   className="gov-modal-body"
                 >
-                  <p style={{ margin: 0, fontSize: "0.88rem", color: "var(--muted)" }}>
+                  <p style={{ margin: 0, fontSize: "0.88rem", color: "#475569" }}>
                     {t.resumeOtpSub(resumeMaskedEmail)}
                   </p>
                   <div className="gov-field-group">
@@ -1977,16 +1908,16 @@ export function Register({ settings, loading, settingsError, reloadSettings }) {
                 >
                   <div
                     style={{
-                      background: "var(--surface-soft, #F8FAFC)",
-                      border: "1px solid var(--edge, #E2E8F0)",
+                      background: "#F8FAFC",
+                      border: "1px solid #E2E8F0",
                       padding: "12px 14px",
                       borderRadius: "8px",
                     }}
                   >
-                    <strong style={{ color: "var(--text, #193651)", display: "block" }}>
+                    <strong style={{ color: "#193651", display: "block" }}>
                       {recoveryAppRef}
                     </strong>
-                    <p style={{ margin: "4px 0 0", fontSize: "0.82rem", color: "var(--muted, #64748B)" }}>
+                    <p style={{ margin: "4px 0 0", fontSize: "0.82rem", color: "#64748B" }}>
                       {t.resumeOtpSub(resumeMaskedEmail)}
                     </p>
                   </div>
@@ -2027,7 +1958,7 @@ export function Register({ settings, loading, settingsError, reloadSettings }) {
               {/* Step 3: Multiple Siblings Application Picker */}
               {resumeStep === "select" && (
                 <div className="gov-modal-body">
-                  <p style={{ margin: 0, fontSize: "0.88rem", color: "var(--muted)" }}>
+                  <p style={{ margin: 0, fontSize: "0.88rem", color: "#475569" }}>
                     {t.resumeSelectDesc}
                   </p>
                   <div

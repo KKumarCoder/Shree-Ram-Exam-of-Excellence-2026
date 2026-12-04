@@ -206,6 +206,60 @@ r.post("/order", async (req, res) => {
   });
 });
 
+function verifyRazorpaySignature(orderId, paymentId, signature) {
+  const secret = process.env.RAZORPAY_KEY_SECRET;
+  if (!secret) {
+    throw Object.assign(new Error("Payment verification configuration error."), {
+      status: 500,
+    });
+  }
+  const expected = crypto
+    .createHmac("sha256", secret)
+    .update(`${orderId}|${paymentId}`)
+    .digest("hex");
+  const a = Buffer.from(expected);
+  const b = Buffer.from(String(signature || ""));
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+async function tryReconcileExpoOrder(reg) {
+  if (!reg) return null;
+  if (reg.status === "CONFIRMED" && reg.paymentStatus === "SUCCESS") {
+    return confirmExpoRegistration(reg);
+  }
+  if (!reg.razorpayOrderId) return null;
+
+  const expectedPaise = (reg.fee || 500) * 100;
+  const list = await rzFetch(
+    `orders/${encodeURIComponent(reg.razorpayOrderId)}/payments`
+  );
+  const items = Array.isArray(list?.items) ? list.items : [];
+  let match = items.find(
+    (p) =>
+      p.order_id === reg.razorpayOrderId &&
+      (p.status === "captured" || p.status === "authorized") &&
+      p.amount === expectedPaise &&
+      p.currency === "INR"
+  );
+  if (!match) return null;
+
+  if (match.status === "authorized") {
+    match = await rzFetch(
+      `payments/${encodeURIComponent(match.id)}/capture`,
+      {
+        method: "POST",
+        body: JSON.stringify({ amount: expectedPaise, currency: "INR" }),
+      }
+    );
+  }
+  if (match?.status !== "captured") return null;
+
+  return confirmExpoRegistration(reg, {
+    orderId: reg.razorpayOrderId,
+    paymentId: match.id,
+  });
+}
+
 /**
  * 2. Verify Razorpay Payment Signature and Confirm Registration
  */
@@ -235,19 +289,7 @@ r.post("/verify", async (req, res) => {
     });
   }
 
-  const secret = process.env.RAZORPAY_KEY_SECRET;
-  if (!secret) {
-    return res.status(500).json({ error: "Payment verification configuration error." });
-  }
-
-  const expected = crypto
-    .createHmac("sha256", secret)
-    .update(`${orderId}|${paymentId}`)
-    .digest("hex");
-
-  const a = Buffer.from(expected);
-  const b = Buffer.from(signature);
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+  if (!verifyRazorpaySignature(orderId, paymentId, signature)) {
     return res.status(400).json({ error: "Invalid payment verification signature." });
   }
 
@@ -258,6 +300,100 @@ r.post("/verify", async (req, res) => {
     message: "Registration and payment confirmed successfully!",
     registration: reg,
   });
+});
+
+/**
+ * 2a-reconcile. Check Razorpay order status directly (recovers UPI / mobile tab discards)
+ */
+r.post("/reconcile", async (req, res) => {
+  const { registrationId, orderId } = req.body || {};
+  let reg = null;
+  if (registrationId && /^[0-9a-fA-F]{24}$/.test(String(registrationId))) {
+    reg = await ExpoRegistration.findById(registrationId);
+  }
+  if (!reg && typeof orderId === "string" && orderId.trim()) {
+    reg = await ExpoRegistration.findOne({ razorpayOrderId: orderId.trim() });
+  }
+  if (!reg) {
+    return res.status(404).json({ error: "Expo registration record not found." });
+  }
+
+  const confirmed = await tryReconcileExpoOrder(reg).catch(() => null);
+  if (confirmed?.status === "CONFIRMED" && confirmed?.paymentStatus === "SUCCESS") {
+    return res.json({
+      success: true,
+      confirmed: true,
+      registration: confirmed,
+    });
+  }
+  return res.json({ success: true, confirmed: false });
+});
+
+/**
+ * 2a-callback. Razorpay form-POST / GET redirect callback for in-app browsers & mobile UPI
+ */
+r.all("/callback", async (req, res) => {
+  const src = req.method === "POST" ? req.body || {} : req.query || {};
+  const orderId = src.razorpay_order_id;
+  const paymentId = src.razorpay_payment_id;
+  const signature = src.razorpay_signature;
+
+  const baseFrontend =
+    process.env.FRONTEND_URL && !process.env.FRONTEND_URL.includes("localhost")
+      ? process.env.FRONTEND_URL.replace(/\/+$/, "")
+      : "https://shreeolympiad.srpskanhra.com";
+
+  if (
+    typeof orderId === "string" &&
+    typeof paymentId === "string" &&
+    typeof signature === "string"
+  ) {
+    try {
+      if (!verifyRazorpaySignature(orderId, paymentId, signature)) {
+        return res.redirect(
+          303,
+          `${baseFrontend}/shreeexpolive?payment_error=${encodeURIComponent(
+            "Invalid payment verification signature."
+          )}`
+        );
+      }
+      const reg = await ExpoRegistration.findOne({ razorpayOrderId: orderId });
+      if (!reg) {
+        return res.redirect(
+          303,
+          `${baseFrontend}/shreeexpolive?payment_error=${encodeURIComponent(
+            "Expo registration record not found."
+          )}`
+        );
+      }
+      const confirmed = await confirmExpoRegistration(reg, {
+        orderId,
+        paymentId,
+        signature,
+      });
+      const passRef = confirmed?.registrationNumber || String(confirmed?._id || "");
+      return res.redirect(
+        303,
+        `${baseFrontend}/shreeexpolive?pass=${encodeURIComponent(passRef)}&paid=1`
+      );
+    } catch (err) {
+      return res.redirect(
+        303,
+        `${baseFrontend}/shreeexpolive?payment_error=${encodeURIComponent(
+          err.message || "Payment verification failed."
+        )}`
+      );
+    }
+  }
+
+  const errDesc =
+    src["error[description]"] ||
+    src.error_description ||
+    "Payment was not completed. Please try again.";
+  return res.redirect(
+    303,
+    `${baseFrontend}/shreeexpolive?payment_error=${encodeURIComponent(errDesc)}`
+  );
 });
 
 /**

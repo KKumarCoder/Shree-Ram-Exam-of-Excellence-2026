@@ -12,6 +12,11 @@ import {
 } from "lucide-react";
 import { api } from "./api.js";
 import { notify } from "./notifications.js";
+import {
+  loadRazorpayScript,
+  openRazorpayCheckout,
+  InAppBrowserNotice,
+} from "./razorpayHelper.jsx";
 import "./shree-expo-live.css";
 
 const CLASS_OPTIONS = [
@@ -45,6 +50,7 @@ export function ShreeExpoLive() {
   const [fieldErrors, setFieldErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [confirmedDoc, setConfirmedDoc] = useState(null);
+  const [paymentError, setPaymentError] = useState("");
 
   // Modals
   const [posterOpen, setPosterOpen] = useState(false);
@@ -56,26 +62,41 @@ export function ShreeExpoLive() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
     document.title = "Shree Expo 2027 | Registration Form (₹500)";
+    loadRazorpayScript();
 
     try {
       const savedPhone = localStorage.getItem("shree_last_phone");
       if (savedPhone) {
         setForm((prev) => ({ ...prev, phone: savedPhone }));
       }
+      const params = new URLSearchParams(window.location.search);
+      const passRef = params.get("pass");
+      const paidFlag = params.get("paid");
+      const errMsg = params.get("payment_error");
+
+      if (passRef) {
+        api
+          .get(`/expo/registration/${encodeURIComponent(passRef.trim())}`)
+          .then(({ data }) => {
+            if (
+              data?.registration &&
+              data.registration.status === "CONFIRMED"
+            ) {
+              setConfirmedDoc(data.registration);
+              if (paidFlag === "1") {
+                notify.success(
+                  "Payment successful! Shree Expo 2027 Pass generated."
+                );
+              }
+            }
+          })
+          .catch(() => {});
+      } else if (errMsg) {
+        setPaymentError(errMsg);
+        notify.error(errMsg);
+      }
     } catch { }
   }, []);
-
-  const loadRazorpayScript = () =>
-    new Promise((resolve) => {
-      if (typeof window === "undefined") return resolve(false);
-      if (window.Razorpay) return resolve(true);
-      const script = document.createElement("script");
-      script.src = "https://checkout.razorpay.com/v1/checkout.js";
-      script.async = true;
-      script.onload = () => resolve(true);
-      script.onerror = () => resolve(false);
-      document.body.appendChild(script);
-    });
 
   const validate = () => {
     const errs = {};
@@ -106,15 +127,9 @@ export function ShreeExpoLive() {
       return;
     }
 
+    setPaymentError("");
     setSubmitting(true);
     try {
-      const rzpLoaded = await loadRazorpayScript();
-      if (!rzpLoaded) {
-        throw new Error(
-          "Unable to load Razorpay payment gateway. Please check your internet connection."
-        );
-      }
-
       try {
         localStorage.setItem("shree_last_phone", form.phone.trim());
       } catch { }
@@ -128,68 +143,57 @@ export function ShreeExpoLive() {
         throw new Error("Could not initialize payment order.");
       }
 
-      const options = {
-        key: orderData.key,
+      await openRazorpayCheckout({
+        orderId: orderData.orderId,
+        keyId: orderData.key,
         amount: orderData.amount,
         currency: orderData.currency || "INR",
         name: "Shree Ram Public School",
         description: `Shree Expo 2027 Registration Fee — ${orderData.studentName}`,
-        image: window.location.origin + "/images/school-logo.png",
-        order_id: orderData.orderId,
         prefill: {
           name: orderData.studentName,
           contact: orderData.phone,
         },
-        theme: {
-          color: "#073657",
-        },
-        modal: {
-          backdropclose: false,
-          escape: false,
-          ondismiss: () => {
-            setSubmitting(false);
-            notify.info(
-              "Payment window closed. You can complete registration anytime."
-            );
-          },
-        },
-        handler: async (response) => {
-          try {
-            const { data: verifyData } = await api.post("/expo/verify", {
-              registrationId: orderData.registrationId,
-              orderId: response.razorpay_order_id,
-              paymentId: response.razorpay_payment_id,
-              signature: response.razorpay_signature,
-            });
-
-            if (verifyData?.registration) {
-              setConfirmedDoc(verifyData.registration);
-              notify.success(
-                "Payment successful! Shree Expo 2027 Pass generated."
-              );
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            } else {
-              throw new Error("Payment verification response incomplete.");
-            }
-          } catch (err) {
-            notify.error(err.message || "Failed to verify payment with server.");
-          } finally {
-            setSubmitting(false);
+        callbackUrl: `${window.location.origin}/api/expo/callback`,
+        verifyPayment: async ({ orderId, paymentId, signature }) => {
+          const { data: verifyData } = await api.post("/expo/verify", {
+            registrationId: orderData.registrationId,
+            orderId,
+            paymentId,
+            signature,
+          });
+          if (!verifyData?.registration) {
+            throw new Error("Payment verification response incomplete.");
           }
+          return verifyData.registration;
         },
-      };
-
-      const rzp = new window.Razorpay(options);
-      rzp.on("payment.failed", (resp) => {
-        setSubmitting(false);
-        notify.error(
-          resp.error?.description || "Payment failed. Please try again."
-        );
+        reconcilePayment: async (orderId) => {
+          const { data: recData } = await api.post("/expo/reconcile", {
+            registrationId: orderData.registrationId,
+            orderId,
+          });
+          return recData?.confirmed ? recData.registration : null;
+        },
+        onConfirmed: (reg) => {
+          setConfirmedDoc(reg);
+          notify.success(
+            "Payment successful! Shree Expo 2027 Pass generated."
+          );
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        },
+        onDismiss: () => {
+          notify.info(
+            "Payment window closed. You can complete registration anytime."
+          );
+        },
+        onError: (desc) => {
+          notify.error(desc || "Payment failed. Please try again.");
+        },
       });
-      rzp.open();
     } catch (err) {
-      setSubmitting(false);
       notify.error(err.message || "Failed to start registration.");
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -675,6 +679,26 @@ export function ShreeExpoLive() {
                   printing or PDF download.
                 </p>
 
+                <InAppBrowserNotice />
+
+                {paymentError && (
+                  <div
+                    role="alert"
+                    style={{
+                      background: "#fef2f2",
+                      border: "1.5px solid #ef4444",
+                      color: "#991b1b",
+                      borderRadius: "10px",
+                      padding: "10px 14px",
+                      marginBottom: "12px",
+                      fontSize: "13px",
+                      fontWeight: 600,
+                    }}
+                  >
+                    {paymentError}
+                  </div>
+                )}
+
                 <button
                   type="submit"
                   className="expo-submit-action"
@@ -777,6 +801,26 @@ export function ShreeExpoLive() {
                     style={{ width: "100%" }}
                   />
                 </div>
+
+                <InAppBrowserNotice />
+
+                {paymentError && (
+                  <div
+                    role="alert"
+                    style={{
+                      background: "#fef2f2",
+                      border: "1.5px solid #ef4444",
+                      color: "#991b1b",
+                      borderRadius: "10px",
+                      padding: "10px 14px",
+                      marginBottom: "12px",
+                      fontSize: "13px",
+                      fontWeight: 600,
+                    }}
+                  >
+                    {paymentError}
+                  </div>
+                )}
 
                 <button
                   type="submit"

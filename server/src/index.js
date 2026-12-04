@@ -101,6 +101,7 @@ app.post(
   },
 );
 app.use(express.json({ limit: "100kb" }));
+app.use(express.urlencoded({ extended: false, limit: "100kb" }));
 app.use("/api", (req, res, next) => { res.set("Cache-Control", "no-store"); next(); });
 const limiter = persistentLimiter('api', 120, 900);
 const sensitive = persistentLimiter('sensitive', setting('OTP_IP_LIMIT', 30), 900);

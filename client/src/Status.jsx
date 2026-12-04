@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { api, downloadBlob, img, setToken } from "./api.js";
 import { ApplicationStatusTimeline } from "./PortalComponents.jsx";
+import { openRazorpayCheckout, InAppBrowserNotice } from "./razorpayHelper.jsx";
 export function Status() {
   const navigate = useNavigate();
   const [ref, setRef] = useState(""),
@@ -27,12 +28,15 @@ export function Status() {
   const running = useRef(false);
   const [resendAt, setResendAt] = useState(0);
   const [seconds, setSeconds] = useState(0);
+  const [paymentNotice, setPaymentNotice] = useState(null);
 
   useEffect(() => {
     try {
       const params = new URLSearchParams(window.location.search);
       const urlRef = params.get("ref") || params.get("app") || params.get("id");
       const urlPhone = params.get("phone") || params.get("mobile");
+      const paidFlag = params.get("paid");
+      const paymentErr = params.get("payment_error");
       if (urlRef) {
         setRef(urlRef.trim().toUpperCase());
         setShowRefInput(true);
@@ -42,6 +46,19 @@ export function Status() {
       } else {
         const savedPhone = localStorage.getItem("shree_last_phone");
         if (savedPhone) setPhone(savedPhone.trim());
+      }
+      if (paidFlag === "1") {
+        setPaymentNotice({
+          type: "success",
+          text: "Payment confirmed! Verify your WhatsApp OTP below to download your Admit Card.",
+        });
+        notify.success("Payment confirmed!");
+      } else if (paymentErr) {
+        setPaymentNotice({
+          type: "error",
+          text: paymentErr,
+        });
+        notify.error(paymentErr);
       }
     } catch {}
   }, []);
@@ -119,6 +136,20 @@ export function Status() {
   }
   function refreshStatus() {
     run(async () => {
+      if (draftToken && record?.status !== "CONFIRMED") {
+        try {
+          const recRes = await api.post(
+            "/registrations/razorpay/reconcile",
+            {},
+            { headers: { Authorization: `Bearer ${draftToken}` } }
+          );
+          if (recRes.data?.confirmed && recRes.data?.registration) {
+            setRecord(recRes.data.registration);
+            notify.success("Payment confirmed! Admit card unlocked.");
+            return;
+          }
+        } catch {}
+      }
       const r = await api.get("/status/me", {
         headers: { Authorization: `Bearer ${access}` },
       });
@@ -171,29 +202,12 @@ export function Status() {
     });
   }
 
-  const loadRazorpayScript = () =>
-    new Promise((resolve) => {
-      if (typeof window === "undefined") return resolve(false);
-      if (window.Razorpay) return resolve(true);
-      const script = document.createElement("script");
-      script.src = "https://checkout.razorpay.com/v1/checkout.js";
-      script.async = true;
-      script.onload = () => resolve(true);
-      script.onerror = () => resolve(false);
-      document.body.appendChild(script);
-    });
-
   async function payNow() {
     if (!draftToken) {
       navigate("/register");
       return;
     }
     run(async () => {
-      const loaded = await loadRazorpayScript();
-      if (!loaded) {
-        throw new Error("Failed to load Razorpay payment gateway.");
-      }
-
       const headers = { Authorization: `Bearer ${draftToken}` };
       const { data } = await api.post(
         "/registrations/razorpay/order",
@@ -201,82 +215,55 @@ export function Status() {
         { headers }
       );
 
+      if (data?.alreadyConfirmed && data?.registration) {
+        setRecord(data.registration);
+        notify.success("Payment already confirmed! Admit card unlocked.");
+        return;
+      }
+
       const studentName = record?.studentName || "Student";
       const guardianPhone = record?.guardianPhone || phone;
 
-      return new Promise((resolve) => {
-        const options = {
-          key: data.key,
-          amount: data.amount,
-          currency: data.currency || "INR",
-          name: "Shree Ram Public School",
-          description: `Shree Olympiad 2027 Registration Fee — ${studentName}`,
-          image: window.location.origin + "/images/school-logo.png",
-          order_id: data.orderId,
-          prefill: {
-            name: studentName,
-            email: record?.email || `student_${guardianPhone}@shreeolympiad.in`,
-            contact: guardianPhone,
-            method: "upi",
-          },
-          config: {
-            display: {
-              blocks: {
-                upi: {
-                  name: "Pay via UPI (Google Pay, PhonePe, Paytm)",
-                  instruments: [{ method: "upi" }],
-                },
-                card: {
-                  name: "Debit & Credit Cards",
-                  instruments: [{ method: "card" }],
-                },
-                netbanking: {
-                  name: "Net Banking (All Indian Banks)",
-                  instruments: [{ method: "netbanking" }],
-                },
-              },
-              sequence: ["block.upi", "block.card", "block.netbanking"],
-              preferences: {
-                show_default_blocks: true,
-              },
-            },
-          },
-          theme: {
-            color: "#073657",
-          },
-          modal: {
-            backdropclose: false,
-            escape: false,
-            ondismiss: () => {
-              notify.info("Payment window closed.");
-              resolve(false);
-            },
-          },
-          handler: async (response) => {
-            run(async () => {
-              const verifyRes = await api.post(
-                "/registrations/razorpay/verify",
-                {
-                  orderId: response.razorpay_order_id,
-                  paymentId: response.razorpay_payment_id,
-                  signature: response.razorpay_signature,
-                },
-                { headers }
-              );
-              setRecord(verifyRes.data.registration);
-              notify.success("Payment success");
-              resolve(true);
-            });
-          },
-        };
-
-        const rzp = new window.Razorpay(options);
-        rzp.on("payment.failed", (response) => {
-          const desc = response.error?.description || "Payment failed. Please try again.";
-          notify.error(desc);
-          resolve(false);
-        });
-        rzp.open();
+      await openRazorpayCheckout({
+        orderId: data.orderId,
+        keyId: data.key,
+        amount: data.amount,
+        currency: data.currency || "INR",
+        name: "Shree Ram Public School",
+        description: `Shree Olympiad 2027 Registration Fee — ${studentName}`,
+        prefill: {
+          name: studentName,
+          email: record?.email || `student_${guardianPhone}@shreeolympiad.in`,
+          contact: guardianPhone,
+        },
+        callbackUrl: `${window.location.origin}/api/registrations/razorpay/callback`,
+        verifyPayment: async ({ orderId, paymentId, signature }) => {
+          const verifyRes = await api.post(
+            "/registrations/razorpay/verify",
+            { orderId, paymentId, signature },
+            { headers }
+          );
+          return verifyRes.data.registration;
+        },
+        reconcilePayment: async (orderId) => {
+          const recRes = await api.post(
+            "/registrations/razorpay/reconcile",
+            { orderId },
+            { headers }
+          );
+          return recRes.data?.confirmed ? recRes.data.registration : null;
+        },
+        onConfirmed: (confirmedReg) => {
+          setRecord(confirmedReg);
+          setPaymentNotice(null);
+          notify.success("Payment confirmed! Admit card unlocked.");
+        },
+        onDismiss: () => {
+          notify.info("Payment window closed.");
+        },
+        onError: (msg) => {
+          notify.error(msg || "Payment failed. Please try again.");
+        },
       });
     });
   }
@@ -291,6 +278,24 @@ export function Status() {
       </div>
       <div className="status-grid">
         <div className="status-card">
+          {paymentNotice && (
+            <div
+              role="alert"
+              style={{
+                background: paymentNotice.type === "success" ? "#ecfdf5" : "#fef2f2",
+                border: `1.5px solid ${paymentNotice.type === "success" ? "#10b981" : "#ef4444"}`,
+                color: paymentNotice.type === "success" ? "#065f46" : "#991b1b",
+                borderRadius: "10px",
+                padding: "11px 14px",
+                marginBottom: "14px",
+                fontSize: "13px",
+                fontWeight: 600,
+                lineHeight: 1.45,
+              }}
+            >
+              {paymentNotice.text}
+            </div>
+          )}
           {!lookupToken ? (
             <>
               <div className="form-head">
@@ -483,8 +488,8 @@ export function Status() {
                       style={{
                         marginTop: "16px",
                         padding: "16px",
-                        background: "var(--info-bg, var(--surface-soft))",
-                        border: "1.5px solid var(--info-border, #0284c7)",
+                        background: "var(--surface-soft, #f8fafc)",
+                        border: "1.5px solid #0284c7",
                         borderRadius: "12px",
                       }}
                     >
@@ -493,7 +498,7 @@ export function Status() {
                           display: "flex",
                           alignItems: "center",
                           gap: "8px",
-                          color: "var(--info-fg, #0369a1)",
+                          color: "#0369a1",
                           fontWeight: 700,
                           fontSize: "14px",
                         }}
@@ -504,7 +509,7 @@ export function Status() {
                         style={{
                           margin: "8px 0 14px",
                           fontSize: "13px",
-                          color: "var(--muted)",
+                          color: "var(--text-muted, #475569)",
                           lineHeight: 1.5,
                         }}
                       >
@@ -514,7 +519,17 @@ export function Status() {
                       </p>
                       <button
                         type="button"
-                        className="btn primary wide"
+                        className="btn wide"
+                        style={{
+                          background: "#0e4b66",
+                          color: "#ffffff",
+                          borderColor: "#0e4b66",
+                          fontWeight: 600,
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          gap: "8px",
+                        }}
                         disabled={busy}
                         onClick={downloadCertificate}
                       >
@@ -537,14 +552,24 @@ export function Status() {
                     record.status,
                   ) && (
                     <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginTop: "14px" }}>
+                      <InAppBrowserNotice style={{ marginBottom: "2px" }} />
                       <button
                         type="button"
-                        className="btn gold wide"
+                        className="btn primary wide"
                         style={{
-                          fontWeight: 800,
+                          background: "#073657",
+                          color: "#ffffff",
+                          fontWeight: 700,
                           fontSize: "15px",
                           padding: "14px 20px",
-                          borderRadius: "12px",
+                          borderRadius: "10px",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          gap: "8px",
+                          boxShadow: "0 4px 14px rgba(7, 54, 87, 0.25)",
+                          border: "none",
+                          cursor: "pointer",
                         }}
                         disabled={busy}
                         onClick={payNow}
@@ -558,6 +583,7 @@ export function Status() {
                         style={{
                           fontSize: "13px",
                           padding: "10px 14px",
+                          color: "#64748b",
                         }}
                         onClick={() => {
                           if (draftToken) {
