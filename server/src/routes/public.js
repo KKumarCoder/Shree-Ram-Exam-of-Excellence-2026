@@ -52,6 +52,7 @@ const r = express.Router();
 r.use("/registrations", async (req, res, next) => {
   if (
     req.path === "/start" ||
+    req.path === "/razorpay/callback" ||
     req.path.startsWith("/resume") ||
     req.path.startsWith("/recovery") ||
     req.path.startsWith("/email-otp") ||
