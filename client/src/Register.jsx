@@ -30,6 +30,7 @@ import {
   Lock,
   ChevronDown,
   ChevronUp,
+  Camera,
 } from "lucide-react";
 import {
   PhonePeBadge,
@@ -62,6 +63,7 @@ import {
   openRazorpayCheckout,
   InAppBrowserNotice,
 } from "./razorpayHelper.jsx";
+import { CameraPhotoModal, normalizePhotoFile } from "./CameraPhotoModal.jsx";
 import "./registration-progress.css";
 
 const initialForm = {
@@ -113,6 +115,31 @@ export function Register({ settings, loading, settingsError, reloadSettings }) {
   const [receiptPreview, setReceiptPreview] = useState(null);
   const [photo, setPhoto] = useState(null);
   const [photoPreview, setPhotoPreview] = useState(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const nativeCameraInputRef = useRef(null);
+
+  const handleSelectedPhotoFile = async (rawFile) => {
+    if (!rawFile) return;
+    try {
+      const processed = await normalizePhotoFile(rawFile);
+      if (
+        !processed ||
+        !["image/jpeg", "image/png"].includes(processed.type) ||
+        processed.size > 5 * 1024 * 1024
+      ) {
+        notify.error("Please upload a JPG or PNG image under 5 MB.");
+        setPhoto(null);
+        setPhotoPreview(null);
+        return;
+      }
+      setPhoto(processed);
+      setPhotoPreview(URL.createObjectURL(processed));
+    } catch (err) {
+      notify.error(err?.message || "Could not process selected image.");
+      setPhoto(null);
+      setPhotoPreview(null);
+    }
+  };
   const [utr, setUtr] = useState("");
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -1183,54 +1210,71 @@ export function Register({ settings, loading, settingsError, reloadSettings }) {
                 <label className="shree-label">
                   Student Passport-Size Photo <span className="req">*</span>
                 </label>
-                <label className="shree-photo-card" htmlFor="student-photo-input">
+                <div className="shree-photo-row">
+                  <label className="shree-photo-card" htmlFor="student-photo-input">
+                    <input
+                      id="student-photo-input"
+                      type="file"
+                      accept="image/jpeg,image/png,image/*"
+                      style={{ display: "none" }}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0] || null;
+                        e.target.value = "";
+                        if (file) {
+                          handleSelectedPhotoFile(file);
+                        }
+                      }}
+                    />
+                    {photoPreview ? (
+                      <img src={photoPreview} alt="Preview" className="shree-photo-thumb" />
+                    ) : registration?.photoUploaded ? (
+                      <div className="shree-photo-badge-success">
+                        <CheckCircle2 size={16} />
+                      </div>
+                    ) : (
+                      <div className="shree-photo-badge">
+                        <Upload size={14} />
+                      </div>
+                    )}
+                    <div className="shree-photo-meta">
+                      <span className="shree-photo-title">
+                        {photo
+                          ? photo.name
+                          : registration?.photoUploaded
+                          ? "Photo uploaded ✓"
+                          : "Upload or click photo"}
+                      </span>
+                      <span className="shree-photo-hint">JPG / PNG · Camera or Gallery</span>
+                    </div>
+                    <span className="shree-photo-btn">
+                      {photo || registration?.photoUploaded ? "Change" : "Browse"}
+                    </span>
+                  </label>
+                  <button
+                    type="button"
+                    className="shree-photo-camera-btn"
+                    title="Open Camera to Click Photo"
+                    aria-label="Open Camera to Click Student Photo"
+                    onClick={() => setCameraOpen(true)}
+                  >
+                    <Camera size={17} />
+                    <span>Camera</span>
+                  </button>
                   <input
-                    id="student-photo-input"
+                    ref={nativeCameraInputRef}
                     type="file"
-                    accept="image/jpeg,image/png"
+                    accept="image/*"
+                    capture="user"
                     style={{ display: "none" }}
                     onChange={(e) => {
                       const file = e.target.files?.[0] || null;
+                      e.target.value = "";
                       if (file) {
-                        if (
-                          !["image/jpeg", "image/png"].includes(file.type) ||
-                          file.size > 5 * 1024 * 1024
-                        ) {
-                          notify.error("Please upload a JPG or PNG image under 5 MB.");
-                          setPhoto(null);
-                          setPhotoPreview(null);
-                          return;
-                        }
-                        setPhoto(file);
-                        setPhotoPreview(URL.createObjectURL(file));
+                        handleSelectedPhotoFile(file);
                       }
                     }}
                   />
-                  {photoPreview ? (
-                    <img src={photoPreview} alt="Preview" className="shree-photo-thumb" />
-                  ) : registration?.photoUploaded ? (
-                    <div className="shree-photo-badge-success">
-                      <CheckCircle2 size={16} />
-                    </div>
-                  ) : (
-                    <div className="shree-photo-badge">
-                      <Upload size={14} />
-                    </div>
-                  )}
-                  <div className="shree-photo-meta">
-                    <span className="shree-photo-title">
-                      {photo
-                        ? photo.name
-                        : registration?.photoUploaded
-                        ? "Photo uploaded ✓"
-                        : "Upload photo (JPG/PNG)"}
-                    </span>
-                    <span className="shree-photo-hint">Max file size 5 MB</span>
-                  </div>
-                  <span className="shree-photo-btn">
-                    {photo || registration?.photoUploaded ? "Change" : "Browse"}
-                  </span>
-                </label>
+                </div>
               </div>
             </div>
 
@@ -2006,6 +2050,16 @@ export function Register({ settings, loading, settingsError, reloadSettings }) {
             </div>
           </div>
         )}
+        <CameraPhotoModal
+          open={cameraOpen}
+          onClose={() => setCameraOpen(false)}
+          onCapture={(file, previewUrl) => {
+            setPhoto(file);
+            setPhotoPreview(previewUrl);
+            notify.success("Photo clicked! Ready to upload.");
+          }}
+          onFallbackNativeCamera={() => nativeCameraInputRef.current?.click()}
+        />
       </div>
     </main>
   );
