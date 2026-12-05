@@ -318,7 +318,12 @@ export function ShreeExpoLive() {
                   <div className="expo-pass-field">
                     <label>Registration Fee</label>
                     <strong style={{ color: "#16a34a" }}>
-                      ₹{confirmedDoc.fee} (PAID ONLINE)
+                      ₹{confirmedDoc.fee} (
+                      {confirmedDoc.paymentMode === "cash" ||
+                      confirmedDoc.paymentMode === "admin_manual"
+                        ? "PAID IN CASH"
+                        : "PAID ONLINE"}
+                      )
                     </strong>
                   </div>
 
