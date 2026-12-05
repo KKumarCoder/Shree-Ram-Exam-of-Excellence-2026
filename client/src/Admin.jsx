@@ -664,7 +664,7 @@ export function Admin() {
 
       {/* SECTION 5C: ShreeExpo Participants */}
       {active === "shree_expo" && (
-        <ShreeExpoView canWrite={canSet} canVerify={canVer} />
+        <ShreeExpoView canWrite={canSet} canVerify={canPay} />
       )}
 
       {/* SECTION 6: Suspected Duplicates */}
