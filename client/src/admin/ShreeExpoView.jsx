@@ -17,6 +17,7 @@ import {
   X,
   Loader2,
   SlidersHorizontal,
+  Banknote,
 } from "lucide-react";
 import { api, downloadBlob } from "../api.js";
 import { notify } from "../notifications.js";
@@ -48,9 +49,12 @@ const EMPTY_FORM = {
   address: "",
   status: "CONFIRMED",
   paymentStatus: "SUCCESS",
+  paymentMode: "cash",
   fee: 500,
   razorpayPaymentId: "",
 };
+
+const isCashMode = (mode) => mode === "cash" || mode === "admin_manual";
 
 const formatIst = (value) =>
   value
@@ -64,7 +68,8 @@ const formatIst = (value) =>
       })
     : "-";
 
-export function ShreeExpoView({ canWrite = true }) {
+export function ShreeExpoView({ canWrite = true, canVerify = false }) {
+  const canApproveCash = canWrite || canVerify;
   const [data, setData] = useState({
     items: [],
     total: 0,
@@ -76,6 +81,10 @@ export function ShreeExpoView({ canWrite = true }) {
       pendingCount: 0,
       cancelledCount: 0,
       whatsappSentCount: 0,
+      cashCount: 0,
+      cashRevenue: 0,
+      onlineCount: 0,
+      onlineRevenue: 0,
       totalRevenue: 0,
     },
   });
@@ -85,6 +94,7 @@ export function ShreeExpoView({ canWrite = true }) {
     search: "",
     status: "",
     paymentStatus: "",
+    paymentMode: "",
     page: 1,
     limit: 15,
   });
@@ -94,6 +104,9 @@ export function ShreeExpoView({ canWrite = true }) {
   const [editTarget, setEditTarget] = useState(null);
   const [addOpen, setAddOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [cashTarget, setCashTarget] = useState(null);
+  const [cashForm, setCashForm] = useState({ fee: 500, receiptNo: "" });
+  const [approvingCash, setApprovingCash] = useState(false);
   const [formState, setFormState] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [downloadingId, setDownloadingId] = useState("");
@@ -108,6 +121,7 @@ export function ShreeExpoView({ canWrite = true }) {
           search: filters.search || undefined,
           status: filters.status || undefined,
           paymentStatus: filters.paymentStatus || undefined,
+          paymentMode: filters.paymentMode || undefined,
           page: filters.page,
           limit: filters.limit,
         },
@@ -149,17 +163,53 @@ export function ShreeExpoView({ canWrite = true }) {
       address: item.address || "",
       status: item.status || "DRAFT",
       paymentStatus: item.paymentStatus || "PENDING",
+      paymentMode: item.paymentMode || "razorpay",
       fee: item.fee ?? 500,
       razorpayPaymentId: item.razorpayPaymentId || "",
     });
+  };
+
+  const openCashApproveModal = (item) => {
+    setCashTarget(item);
+    setCashForm({
+      fee: item.fee ?? 500,
+      receiptNo: item.razorpayPaymentId || "",
+    });
+  };
+
+  const handleApproveCash = async (e) => {
+    e.preventDefault();
+    if (!cashTarget?._id) return;
+    setApprovingCash(true);
+    try {
+      const { data: res } = await api.post(
+        `/admin/expo/${cashTarget._id}/approve-cash`,
+        {
+          fee: Number(cashForm.fee),
+          receiptNo: cashForm.receiptNo.trim(),
+        }
+      );
+      notify.success(
+        res.message || "Cash payment received! Admit card sent on WhatsApp."
+      );
+      if (viewTarget?._id === cashTarget._id && res?.item) {
+        setViewTarget(res.item);
+      }
+      setCashTarget(null);
+      await loadExpoList();
+    } catch (err) {
+      notify.error(err.message || "Failed to approve cash payment");
+    } finally {
+      setApprovingCash(false);
+    }
   };
 
   const handleSaveCreate = async (e) => {
     e.preventDefault();
     setSaving(true);
     try {
-      await api.post("/admin/expo", formState);
-      notify.success("Participant added to ShreeExpo");
+      const { data: res } = await api.post("/admin/expo", formState);
+      notify.success(res?.message || "Participant added to ShreeExpo");
       setAddOpen(false);
       await loadExpoList();
     } catch (err) {
@@ -251,6 +301,7 @@ export function ShreeExpoView({ canWrite = true }) {
           search: filters.search || undefined,
           status: filters.status || undefined,
           paymentStatus: filters.paymentStatus || undefined,
+          paymentMode: filters.paymentMode || undefined,
         },
         responseType: "blob",
       });
@@ -298,7 +349,7 @@ export function ShreeExpoView({ canWrite = true }) {
               }}
               onClick={openAddModal}
             >
-              <Plus size={15} /> Add Participant
+              <Plus size={15} /> Cash / Walk-in Entry
             </button>
           )}
           <button
@@ -395,7 +446,9 @@ export function ShreeExpoView({ canWrite = true }) {
             ₹{Number(summary.totalRevenue || 0).toLocaleString("en-IN")}
           </div>
           <div className="erp-stat-note">
-            <span>₹500 per participant</span>
+            <span>
+              Cash: ₹{Number(summary.cashRevenue || 0).toLocaleString("en-IN")} ({summary.cashCount || 0}) · Online: ₹{Number(summary.onlineRevenue || 0).toLocaleString("en-IN")} ({summary.onlineCount || 0})
+            </span>
           </div>
         </div>
       </div>
@@ -454,6 +507,24 @@ export function ShreeExpoView({ canWrite = true }) {
             </select>
           </label>
 
+          <label>
+            <span>Mode</span>
+            <select
+              value={filters.paymentMode}
+              onChange={(e) =>
+                setFilters((prev) => ({
+                  ...prev,
+                  paymentMode: e.target.value,
+                  page: 1,
+                }))
+              }
+            >
+              <option value="">All Modes</option>
+              <option value="cash">Cash Payment</option>
+              <option value="razorpay">Online (Razorpay)</option>
+            </select>
+          </label>
+
           <button
             type="button"
             className="btn light records-reset"
@@ -463,6 +534,7 @@ export function ShreeExpoView({ canWrite = true }) {
                 search: "",
                 status: "",
                 paymentStatus: "",
+                paymentMode: "",
                 page: 1,
                 limit: 15,
               });
@@ -543,7 +615,8 @@ export function ShreeExpoView({ canWrite = true }) {
                               : item.status}
                           </span>
                           <small>
-                            Pay: {isPaid ? "PAID" : item.paymentStatus} · WA:{" "}
+                            {isCashMode(item.paymentMode) ? "CASH" : "ONLINE"} ·{" "}
+                            {isPaid ? "PAID" : item.paymentStatus} · WA:{" "}
                             {item.admitCardWhatsAppStatus || "PENDING"}
                           </small>
                         </div>
@@ -558,6 +631,29 @@ export function ShreeExpoView({ canWrite = true }) {
                           >
                             <Eye size={14} />
                           </button>
+
+                          {canApproveCash &&
+                            (!isConfirmed || !isPaid) &&
+                            item.status !== "CANCELLED" && (
+                              <button
+                                type="button"
+                                className="admin-action-btn"
+                                style={{
+                                  background: "#ecfdf5",
+                                  color: "#047857",
+                                  border: "1px solid #a7f3d0",
+                                  width: "auto",
+                                  padding: "0 8px",
+                                  gap: "4px",
+                                  fontWeight: 700,
+                                  fontSize: "11.5px",
+                                }}
+                                title="Mark Cash Received & Send Admit Card"
+                                onClick={() => openCashApproveModal(item)}
+                              >
+                                <Banknote size={13} /> Cash Paid
+                              </button>
+                            )}
 
                           {isConfirmed && (
                             <button
@@ -716,6 +812,14 @@ export function ShreeExpoView({ canWrite = true }) {
                   <strong>{viewTarget.status}</strong>
                 </div>
                 <div>
+                  <span>Payment Mode</span>
+                  <strong>
+                    {isCashMode(viewTarget.paymentMode)
+                      ? "Cash Payment"
+                      : "Online (Razorpay)"}
+                  </strong>
+                </div>
+                <div>
                   <span>Payment Status &amp; Fee</span>
                   <strong>
                     {viewTarget.paymentStatus} · ₹{viewTarget.fee ?? 500}
@@ -726,7 +830,7 @@ export function ShreeExpoView({ canWrite = true }) {
                   <strong>{viewTarget.razorpayOrderId || "-"}</strong>
                 </div>
                 <div>
-                  <span>Razorpay Payment ID</span>
+                  <span>Payment / Cash Receipt ID</span>
                   <strong>{viewTarget.razorpayPaymentId || "-"}</strong>
                 </div>
                 <div>
@@ -749,6 +853,19 @@ export function ShreeExpoView({ canWrite = true }) {
               </div>
 
               <div className="crud-modal-actions">
+                {canApproveCash &&
+                  (viewTarget.status !== "CONFIRMED" ||
+                    viewTarget.paymentStatus !== "SUCCESS") &&
+                  viewTarget.status !== "CANCELLED" && (
+                    <button
+                      type="button"
+                      className="btn primary"
+                      style={{ background: "#059669", color: "#fff" }}
+                      onClick={() => openCashApproveModal(viewTarget)}
+                    >
+                      <Banknote size={15} /> Mark Cash Received &amp; Send Admit Card
+                    </button>
+                  )}
                 {viewTarget.status === "CONFIRMED" && (
                   <button
                     type="button"
@@ -938,18 +1055,41 @@ export function ShreeExpoView({ canWrite = true }) {
                 </label>
 
                 <label className="crud-form-field">
-                  <span>Registration Status</span>
+                  <span>Payment Mode</span>
                   <select
-                    value={formState.status}
+                    value={formState.paymentMode}
                     onChange={(e) =>
                       setFormState((prev) => ({
                         ...prev,
-                        status: e.target.value,
+                        paymentMode: e.target.value,
                       }))
                     }
                   >
-                    <option value="CONFIRMED">CONFIRMED</option>
-                    <option value="DRAFT">DRAFT</option>
+                    <option value="cash">Cash Payment (School Counter)</option>
+                    <option value="razorpay">Online (Razorpay)</option>
+                  </select>
+                </label>
+
+                <label className="crud-form-field">
+                  <span>Registration Status</span>
+                  <select
+                    value={formState.status}
+                    onChange={(e) => {
+                      const nextStatus = e.target.value;
+                      setFormState((prev) => ({
+                        ...prev,
+                        status: nextStatus,
+                        paymentStatus:
+                          nextStatus === "CONFIRMED"
+                            ? "SUCCESS"
+                            : nextStatus === "DRAFT"
+                              ? "PENDING"
+                              : prev.paymentStatus,
+                      }));
+                    }}
+                  >
+                    <option value="CONFIRMED">CONFIRMED (Cash Received — Issue Pass &amp; WA)</option>
+                    <option value="DRAFT">PENDING CASH (Hold Admit Card Until Approved)</option>
                     <option value="CANCELLED">CANCELLED</option>
                   </select>
                 </label>
@@ -971,11 +1111,11 @@ export function ShreeExpoView({ canWrite = true }) {
                   </select>
                 </label>
 
-                <label className="crud-form-field span-2">
-                  <span>Payment Reference / Txn ID (Optional)</span>
+                <label className="crud-form-field">
+                  <span>Cash Receipt / Payment Txn ID (Optional)</span>
                   <input
                     type="text"
-                    placeholder="e.g. pay_... or CASH_RECEIPT"
+                    placeholder="Auto-generates CASH-... if empty"
                     value={formState.razorpayPaymentId}
                     onChange={(e) =>
                       setFormState((prev) => ({
@@ -1016,6 +1156,120 @@ export function ShreeExpoView({ canWrite = true }) {
                 </button>
                 <button type="submit" className="btn primary" disabled={saving}>
                   {saving ? "Saving..." : editTarget ? "Update Participant" : "Save Participant"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* APPROVE CASH PAYMENT MODAL */}
+      {cashTarget && (
+        <div
+          className="admin-modal-backdrop"
+          onClick={() => !approvingCash && setCashTarget(null)}
+        >
+          <div
+            className="admin-modal-dialog crud-modal"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+          >
+            <div className="admin-modal-head">
+              <div>
+                <h3>Approve Cash Payment</h3>
+                <small>
+                  {cashTarget.studentName} · +91 {cashTarget.phone}
+                </small>
+              </div>
+              <button
+                type="button"
+                className="admin-modal-close"
+                disabled={approvingCash}
+                onClick={() => setCashTarget(null)}
+                aria-label="Close"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleApproveCash} className="crud-modal-form">
+              <div
+                style={{
+                  background: "#ecfdf5",
+                  border: "1px solid #a7f3d0",
+                  color: "#065f46",
+                  borderRadius: "10px",
+                  padding: "10px 12px",
+                  fontSize: "13px",
+                  lineHeight: 1.45,
+                  marginBottom: "14px",
+                }}
+              >
+                Marking <strong>Cash Received</strong> will confirm{" "}
+                <strong>{cashTarget.studentName}</strong>&apos;s Shree Expo 2027
+                registration, generate Pass ID (<code>EXPO27-XXXX</code>), and
+                automatically send the Admit Card PDF on WhatsApp (
+                <code>+91 {cashTarget.phone}</code>).
+              </div>
+
+              <div className="crud-form-grid">
+                <label className="crud-form-field">
+                  <span>Cash Amount Received (₹) *</span>
+                  <input
+                    type="number"
+                    min={0}
+                    required
+                    value={cashForm.fee}
+                    onChange={(e) =>
+                      setCashForm((prev) => ({
+                        ...prev,
+                        fee: Number(e.target.value || 0),
+                      }))
+                    }
+                  />
+                </label>
+
+                <label className="crud-form-field">
+                  <span>Cash Receipt / Slip No. (Optional)</span>
+                  <input
+                    type="text"
+                    placeholder="Auto-generates if blank"
+                    value={cashForm.receiptNo}
+                    onChange={(e) =>
+                      setCashForm((prev) => ({
+                        ...prev,
+                        receiptNo: e.target.value,
+                      }))
+                    }
+                  />
+                </label>
+              </div>
+
+              <div className="crud-modal-actions">
+                <button
+                  type="button"
+                  className="btn light"
+                  disabled={approvingCash}
+                  onClick={() => setCashTarget(null)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="btn primary"
+                  style={{ background: "#059669", color: "#fff" }}
+                  disabled={approvingCash}
+                >
+                  {approvingCash ? (
+                    <>
+                      <Loader2 size={15} className="admin-spin" /> Approving...
+                    </>
+                  ) : (
+                    <>
+                      <Banknote size={15} /> Confirm Cash Received &amp; Send Admit Card
+                    </>
+                  )}
                 </button>
               </div>
             </form>

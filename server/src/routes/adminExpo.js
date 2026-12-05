@@ -1,6 +1,7 @@
 import express from "express";
 import { ExpoRegistration, Counter, Audit } from "../models/index.js";
 import { adminRoles } from "../middleware/auth.js";
+import { confirmExpoRegistration } from "./expo.js";
 import { expoAdmitPdf } from "../services/expoAdmitPdf.js";
 import { sendExpoAdmitCardWhatsApp } from "../services/apitxt/index.js";
 import { safeCsv } from "../utils/validation.js";
@@ -26,6 +27,11 @@ function buildExpoFilter(query = {}) {
   }
   if (query.gender && ["MALE", "FEMALE", "OTHER"].includes(query.gender)) {
     q.gender = query.gender;
+  }
+  if (query.paymentMode === "cash") {
+    q.paymentMode = { $in: ["cash", "admin_manual"] };
+  } else if (query.paymentMode === "razorpay") {
+    q.paymentMode = "razorpay";
   }
   if (query.search && String(query.search).trim()) {
     const rx = new RegExp(escapeRegex(String(query.search).trim()), "i");
@@ -75,9 +81,35 @@ router.get("/", async (req, res) => {
     ExpoRegistration.countDocuments({ admitCardWhatsAppStatus: "SENT" }),
     ExpoRegistration.aggregate([
       { $match: { status: "CONFIRMED", paymentStatus: "SUCCESS" } },
-      { $group: { _id: null, totalRevenue: { $sum: "$fee" } } },
+      {
+        $group: {
+          _id: {
+            $cond: [
+              { $in: ["$paymentMode", ["cash", "admin_manual"]] },
+              "cash",
+              "online",
+            ],
+          },
+          count: { $sum: 1 },
+          revenue: { $sum: { $ifNull: ["$fee", 500] } },
+        },
+      },
     ]),
   ]);
+
+  let cashCount = 0;
+  let cashRevenue = 0;
+  let onlineCount = 0;
+  let onlineRevenue = 0;
+  for (const row of revenueAgg || []) {
+    if (row._id === "cash") {
+      cashCount = row.count || 0;
+      cashRevenue = row.revenue || 0;
+    } else {
+      onlineCount = row.count || 0;
+      onlineRevenue = row.revenue || 0;
+    }
+  }
 
   res.json({
     items,
@@ -91,7 +123,11 @@ router.get("/", async (req, res) => {
       pendingCount,
       cancelledCount,
       whatsappSentCount,
-      totalRevenue: revenueAgg?.[0]?.totalRevenue || 0,
+      cashCount,
+      cashRevenue,
+      onlineCount,
+      onlineRevenue,
+      totalRevenue: cashRevenue + onlineRevenue,
     },
   });
 });
@@ -110,6 +146,7 @@ router.post("/", writable, async (req, res) => {
     address,
     status = "CONFIRMED",
     paymentStatus = "SUCCESS",
+    paymentMode = "cash",
     fee = 500,
     razorpayPaymentId = "",
   } = req.body || {};
@@ -153,31 +190,40 @@ router.post("/", writable, async (req, res) => {
       ? "SUCCESS"
       : "PENDING";
 
-  let registrationNumber;
-  if (cleanStatus === "CONFIRMED") {
-    const seq = await Counter.findOneAndUpdate(
-      { _id: "EXPO27" },
-      { $inc: { seq: 1 } },
-      { new: true, upsert: true, setDefaultsOnInsert: true }
-    );
-    registrationNumber = `EXPO27-${seq.seq + 1000}`;
-  }
+  const cleanMode = ["cash", "razorpay", "admin_manual"].includes(
+    String(paymentMode || "").toLowerCase()
+  )
+    ? String(paymentMode).toLowerCase()
+    : razorpayPaymentId && String(razorpayPaymentId).startsWith("pay_")
+      ? "razorpay"
+      : "cash";
 
-  const doc = await ExpoRegistration.create({
-    ...(registrationNumber ? { registrationNumber } : {}),
+  const isConfirmedPaid =
+    cleanStatus === "CONFIRMED" && cleanPayStatus === "SUCCESS";
+  const receiptRef = razorpayPaymentId
+    ? String(razorpayPaymentId).trim()
+    : isConfirmedPaid && cleanMode === "cash"
+      ? `CASH-${Date.now().toString().slice(-6)}`
+      : null;
+
+  let doc = await ExpoRegistration.create({
     studentName: String(studentName).trim().toUpperCase(),
     studentClass: String(studentClass).trim(),
     fatherName: String(fatherName).trim().toUpperCase(),
     phone: cleanPhone,
     gender: cleanGender,
     address: String(address).trim().toUpperCase(),
-    fee: Number(fee) > 0 ? Number(fee) : 500,
-    paymentMode: razorpayPaymentId ? "razorpay" : "admin_manual",
+    fee: Number(fee) >= 0 ? Number(fee) : 500,
+    paymentMode: cleanMode,
     paymentStatus: cleanPayStatus,
-    razorpayPaymentId: razorpayPaymentId ? String(razorpayPaymentId).trim() : null,
-    status: cleanStatus,
-    confirmedAt: cleanStatus === "CONFIRMED" ? new Date() : null,
+    razorpayPaymentId: receiptRef,
+    status: isConfirmedPaid ? "DRAFT" : cleanStatus,
+    confirmedAt: null,
   });
+
+  if (isConfirmedPaid) {
+    doc = await confirmExpoRegistration(doc, { paymentId: receiptRef || "" });
+  }
 
   await Audit.create({
     actor: String(req.admin._id),
@@ -186,12 +232,16 @@ router.post("/", writable, async (req, res) => {
       expoRegistrationId: String(doc._id),
       registrationNumber: doc.registrationNumber || "DRAFT",
       studentName: doc.studentName,
+      paymentMode: doc.paymentMode,
+      paymentStatus: doc.paymentStatus,
     },
   });
 
   res.status(201).json({
     success: true,
-    message: "Expo participant added successfully.",
+    message: isConfirmedPaid
+      ? `Cash entry confirmed! Pass ${doc.registrationNumber} issued & WhatsApp Admit Card sent.`
+      : "Walk-in entry saved as Pending Cash. Approve Cash Received when paid.",
     item: doc,
   });
 });
@@ -213,9 +263,10 @@ router.get("/export.csv", async (req, res) => {
     "Phone",
     "Address",
     "Status",
+    "Payment Mode",
     "Payment Status",
     "Fee (INR)",
-    "Payment ID",
+    "Payment / Receipt ID",
     "Order ID",
     "WhatsApp Admit Card",
     "Created At",
@@ -233,6 +284,7 @@ router.get("/export.csv", async (req, res) => {
         r.phone,
         r.address,
         r.status,
+        r.paymentMode === "razorpay" ? "ONLINE" : "CASH",
         r.paymentStatus,
         r.fee ?? 500,
         r.razorpayPaymentId || "",
@@ -263,6 +315,9 @@ router.patch("/:id", writable, async (req, res) => {
     return res.status(404).json({ error: "Expo participant record not found." });
   }
 
+  const wasConfirmedPaid =
+    doc.status === "CONFIRMED" && doc.paymentStatus === "SUCCESS";
+
   const {
     studentName,
     studentClass,
@@ -272,6 +327,7 @@ router.patch("/:id", writable, async (req, res) => {
     address,
     status,
     paymentStatus,
+    paymentMode,
     fee,
     razorpayPaymentId,
   } = req.body || {};
@@ -331,6 +387,13 @@ router.patch("/:id", writable, async (req, res) => {
     doc.razorpayPaymentId = String(razorpayPaymentId || "").trim() || null;
   }
 
+  if (paymentMode !== undefined) {
+    const cleanMode = String(paymentMode).toLowerCase().trim();
+    if (["cash", "razorpay", "admin_manual"].includes(cleanMode)) {
+      doc.paymentMode = cleanMode;
+    }
+  }
+
   if (paymentStatus !== undefined) {
     if (!["PENDING", "SUCCESS", "FAILED"].includes(paymentStatus)) {
       return res.status(400).json({ error: "Invalid payment status." });
@@ -345,20 +408,29 @@ router.patch("/:id", writable, async (req, res) => {
     doc.status = status;
   }
 
-  // Assign registration number if marked CONFIRMED and missing one
-  if (doc.status === "CONFIRMED" && !doc.registrationNumber) {
-    const seq = await Counter.findOneAndUpdate(
-      { _id: "EXPO27" },
-      { $inc: { seq: 1 } },
-      { new: true, upsert: true, setDefaultsOnInsert: true }
-    );
-    doc.registrationNumber = `EXPO27-${seq.seq + 1000}`;
-    if (!doc.confirmedAt) doc.confirmedAt = new Date();
-  }
-
   // Clear cached PDF URL so regenerated admit card reflects latest edited info
   doc.admitCardPdfUrl = "";
-  await doc.save();
+
+  if (!wasConfirmedPaid && doc.status === "CONFIRMED" && doc.paymentStatus === "SUCCESS") {
+    if (doc.paymentMode === "cash" && !doc.razorpayPaymentId) {
+      doc.razorpayPaymentId = `CASH-${Date.now().toString().slice(-6)}`;
+    }
+    await confirmExpoRegistration(doc, {
+      paymentId: doc.razorpayPaymentId || "",
+    });
+  } else {
+    // Assign registration number if marked CONFIRMED and missing one
+    if (doc.status === "CONFIRMED" && !doc.registrationNumber) {
+      const seq = await Counter.findOneAndUpdate(
+        { _id: "EXPO27" },
+        { $inc: { seq: 1 } },
+        { new: true, upsert: true, setDefaultsOnInsert: true }
+      );
+      doc.registrationNumber = `EXPO27-${seq.seq + 1000}`;
+      if (!doc.confirmedAt) doc.confirmedAt = new Date();
+    }
+    await doc.save();
+  }
 
   await Audit.create({
     actor: String(req.admin._id),
@@ -368,6 +440,7 @@ router.patch("/:id", writable, async (req, res) => {
       registrationNumber: doc.registrationNumber || "DRAFT",
       studentName: doc.studentName,
       status: doc.status,
+      paymentMode: doc.paymentMode,
       paymentStatus: doc.paymentStatus,
     },
   });
@@ -376,6 +449,65 @@ router.patch("/:id", writable, async (req, res) => {
     success: true,
     message: "Expo participant updated successfully.",
     item: doc,
+  });
+});
+
+/**
+ * 4b. Approve Cash Payment -> Confirm Pass & Send WhatsApp Admit Card
+ * POST /api/admin/expo/:id/approve-cash
+ */
+router.post("/:id/approve-cash", verifier, async (req, res) => {
+  const doc = await ExpoRegistration.findById(req.params.id);
+  if (!doc) {
+    return res.status(404).json({ error: "Expo participant record not found." });
+  }
+  if (doc.status === "CANCELLED") {
+    return res.status(400).json({
+      error: "Cancelled registrations cannot be approved. Change status from Cancelled first.",
+    });
+  }
+  if (doc.status === "CONFIRMED" && doc.paymentStatus === "SUCCESS") {
+    return res.json({
+      success: true,
+      message: "Participant payment is already confirmed.",
+      item: doc,
+    });
+  }
+
+  const { fee, receiptNo } = req.body || {};
+  if (fee !== undefined && !Number.isNaN(Number(fee)) && Number(fee) >= 0) {
+    doc.fee = Number(fee);
+  }
+
+  const finalReceipt =
+    String(receiptNo || "").trim() ||
+    doc.razorpayPaymentId ||
+    `CASH-${Date.now().toString().slice(-6)}`;
+
+  doc.paymentMode = "cash";
+  doc.razorpayPaymentId = finalReceipt;
+  doc.admitCardPdfUrl = "";
+
+  const confirmed = await confirmExpoRegistration(doc, {
+    paymentId: finalReceipt,
+  });
+
+  await Audit.create({
+    actor: String(req.admin._id),
+    action: "EXPO_CASH_PAYMENT_APPROVED",
+    details: {
+      expoRegistrationId: String(confirmed._id),
+      registrationNumber: confirmed.registrationNumber,
+      studentName: confirmed.studentName,
+      fee: confirmed.fee,
+      receiptNo: finalReceipt,
+    },
+  });
+
+  res.json({
+    success: true,
+    message: `Cash payment received! Pass ${confirmed.registrationNumber} issued & WhatsApp Admit Card queued.`,
+    item: confirmed,
   });
 });
 
