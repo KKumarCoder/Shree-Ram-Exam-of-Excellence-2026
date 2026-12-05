@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   Sparkles,
   Users,
@@ -18,9 +18,12 @@ import {
   Loader2,
   SlidersHorizontal,
   Banknote,
+  Camera,
+  Upload,
 } from "lucide-react";
 import { api, downloadBlob } from "../api.js";
 import { notify } from "../notifications.js";
+import { CameraPhotoModal, normalizePhotoFile } from "../CameraPhotoModal.jsx";
 
 const CLASS_OPTIONS = [
   "Class 1",
@@ -81,6 +84,7 @@ export function ShreeExpoView({ canWrite = true, canVerify = false }) {
       pendingCount: 0,
       cancelledCount: 0,
       whatsappSentCount: 0,
+      checkedInCount: 0,
       cashCount: 0,
       cashRevenue: 0,
       onlineCount: 0,
@@ -95,12 +99,14 @@ export function ShreeExpoView({ canWrite = true, canVerify = false }) {
     status: "",
     paymentStatus: "",
     paymentMode: "",
+    attendance: "",
     page: 1,
     limit: 15,
   });
 
   // Modals & Action States
   const [viewTarget, setViewTarget] = useState(null);
+  const [viewPhotoUrl, setViewPhotoUrl] = useState("");
   const [editTarget, setEditTarget] = useState(null);
   const [addOpen, setAddOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -108,6 +114,10 @@ export function ShreeExpoView({ canWrite = true, canVerify = false }) {
   const [cashForm, setCashForm] = useState({ fee: 500, receiptNo: "" });
   const [approvingCash, setApprovingCash] = useState(false);
   const [formState, setFormState] = useState(EMPTY_FORM);
+  const [photoFile, setPhotoFile] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState("");
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const nativeCameraInputRef = useRef(null);
   const [saving, setSaving] = useState(false);
   const [downloadingId, setDownloadingId] = useState("");
   const [sendingWaId, setSendingWaId] = useState("");
@@ -122,6 +132,7 @@ export function ShreeExpoView({ canWrite = true, canVerify = false }) {
           status: filters.status || undefined,
           paymentStatus: filters.paymentStatus || undefined,
           paymentMode: filters.paymentMode || undefined,
+          attendance: filters.attendance || undefined,
           page: filters.page,
           limit: filters.limit,
         },
@@ -147,13 +158,59 @@ export function ShreeExpoView({ canWrite = true, canVerify = false }) {
     return () => clearTimeout(t);
   }, [searchInput]);
 
+  useEffect(() => {
+    if (!viewTarget?._id || !viewTarget?.photo?.publicId) {
+      setViewPhotoUrl("");
+      return;
+    }
+    let active = true;
+    let url = "";
+    api
+      .get(`/admin/expo/${viewTarget._id}/photo`, { responseType: "blob" })
+      .then(({ data: blob }) => {
+        url = URL.createObjectURL(blob);
+        if (active) setViewPhotoUrl(url);
+        else URL.revokeObjectURL(url);
+      })
+      .catch(() => {
+        if (active) setViewPhotoUrl("");
+      });
+    return () => {
+      active = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [viewTarget?._id, viewTarget?.photo?.publicId]);
+
+  const handleSelectedPhotoFile = async (rawFile) => {
+    if (!rawFile) return;
+    try {
+      const processed = await normalizePhotoFile(rawFile);
+      if (
+        !processed ||
+        !["image/jpeg", "image/png"].includes(processed.type) ||
+        processed.size > 5 * 1024 * 1024
+      ) {
+        notify.error("Please select a JPG or PNG photo under 5 MB.");
+        return;
+      }
+      setPhotoFile(processed);
+      setPhotoPreview(URL.createObjectURL(processed));
+    } catch (err) {
+      notify.error(err?.message || "Could not process selected photo.");
+    }
+  };
+
   const openAddModal = () => {
     setFormState(EMPTY_FORM);
+    setPhotoFile(null);
+    setPhotoPreview("");
     setAddOpen(true);
   };
 
   const openEditModal = (item) => {
     setEditTarget(item);
+    setPhotoFile(null);
+    setPhotoPreview("");
     setFormState({
       studentName: item.studentName || "",
       studentClass: item.studentClass || "Class 6",
@@ -209,8 +266,17 @@ export function ShreeExpoView({ canWrite = true, canVerify = false }) {
     setSaving(true);
     try {
       const { data: res } = await api.post("/admin/expo", formState);
+      if (photoFile && res?.item?._id) {
+        const fd = new FormData();
+        fd.append("photo", photoFile);
+        await api.post(`/admin/expo/${res.item._id}/photo`, fd, {
+          timeout: 45000,
+        });
+      }
       notify.success(res?.message || "Participant added to ShreeExpo");
       setAddOpen(false);
+      setPhotoFile(null);
+      setPhotoPreview("");
       await loadExpoList();
     } catch (err) {
       notify.error(err.message || "Failed to add participant");
@@ -228,10 +294,23 @@ export function ShreeExpoView({ canWrite = true, canVerify = false }) {
         `/admin/expo/${editTarget._id}`,
         formState
       );
+      let latestItem = res?.item;
+      if (photoFile) {
+        const fd = new FormData();
+        fd.append("photo", photoFile);
+        const photoRes = await api.post(
+          `/admin/expo/${editTarget._id}/photo`,
+          fd,
+          { timeout: 45000 }
+        );
+        if (photoRes?.data?.item) latestItem = photoRes.data.item;
+      }
       notify.success("Participant updated successfully");
       setEditTarget(null);
-      if (viewTarget?._id === editTarget._id && res?.item) {
-        setViewTarget(res.item);
+      setPhotoFile(null);
+      setPhotoPreview("");
+      if (viewTarget?._id === editTarget._id && latestItem) {
+        setViewTarget(latestItem);
       }
       await loadExpoList();
     } catch (err) {
@@ -302,6 +381,7 @@ export function ShreeExpoView({ canWrite = true, canVerify = false }) {
           status: filters.status || undefined,
           paymentStatus: filters.paymentStatus || undefined,
           paymentMode: filters.paymentMode || undefined,
+          attendance: filters.attendance || undefined,
         },
         responseType: "blob",
       });
@@ -408,7 +488,9 @@ export function ShreeExpoView({ canWrite = true, canVerify = false }) {
               className="erp-stat-dot"
               style={{ background: "var(--erp-green)" }}
             />
-            <span>{summary.whatsappSentCount} WA Admit Cards Sent</span>
+            <span>
+              {summary.whatsappSentCount} WA · {summary.checkedInCount || 0} Checked In
+            </span>
           </div>
         </div>
 
@@ -525,6 +607,24 @@ export function ShreeExpoView({ canWrite = true, canVerify = false }) {
             </select>
           </label>
 
+          <label>
+            <span>Attendance</span>
+            <select
+              value={filters.attendance}
+              onChange={(e) =>
+                setFilters((prev) => ({
+                  ...prev,
+                  attendance: e.target.value,
+                  page: 1,
+                }))
+              }
+            >
+              <option value="">All Attendance</option>
+              <option value="PRESENT">Present (Checked In)</option>
+              <option value="NOT_CHECKED_IN">Not Checked In</option>
+            </select>
+          </label>
+
           <button
             type="button"
             className="btn light records-reset"
@@ -535,6 +635,7 @@ export function ShreeExpoView({ canWrite = true, canVerify = false }) {
                 status: "",
                 paymentStatus: "",
                 paymentMode: "",
+                attendance: "",
                 page: 1,
                 limit: 15,
               });
@@ -618,6 +719,7 @@ export function ShreeExpoView({ canWrite = true, canVerify = false }) {
                             {isCashMode(item.paymentMode) ? "CASH" : "ONLINE"} ·{" "}
                             {isPaid ? "PAID" : item.paymentStatus} · WA:{" "}
                             {item.admitCardWhatsAppStatus || "PENDING"}
+                            {item.checkInAt ? " · PRESENT ✓" : ""}
                           </small>
                         </div>
                       </td>
@@ -779,6 +881,24 @@ export function ShreeExpoView({ canWrite = true, canVerify = false }) {
             </div>
 
             <div className="admin-modal-body" style={{ padding: "18px 22px" }}>
+              {viewPhotoUrl && (
+                <div style={{ marginBottom: "14px", display: "flex", alignItems: "center", gap: "12px" }}>
+                  <img
+                    src={viewPhotoUrl}
+                    alt={`${viewTarget.studentName} passport photo`}
+                    style={{
+                      width: "76px",
+                      height: "88px",
+                      objectFit: "cover",
+                      borderRadius: "8px",
+                      border: "2px solid #cbd5e1",
+                    }}
+                  />
+                  <small style={{ color: "var(--muted)" }}>
+                    Student Passport Photo (embedded on Admit Card)
+                  </small>
+                </div>
+              )}
               <div
                 className="receipt-summary"
                 style={{ margin: "0 0 18px" }}
@@ -840,6 +960,14 @@ export function ShreeExpoView({ canWrite = true, canVerify = false }) {
                     {viewTarget.admitCardSentAt
                       ? ` (${formatIst(viewTarget.admitCardSentAt)})`
                       : ""}
+                  </strong>
+                </div>
+                <div>
+                  <span>Expo Gate Attendance</span>
+                  <strong>
+                    {viewTarget.checkInAt
+                      ? `Present (${formatIst(viewTarget.checkInAt)})`
+                      : "Not Checked In"}
                   </strong>
                 </div>
                 {viewTarget.admitCardError && (
@@ -1140,6 +1268,73 @@ export function ShreeExpoView({ canWrite = true, canVerify = false }) {
                     }
                   />
                 </label>
+
+                <div className="crud-form-field span-2">
+                  <span>Student Passport-Size Photo (Optional for Admin, shown on Admit Card)</span>
+                  <div className="shree-photo-row">
+                    <label
+                      className="shree-photo-card"
+                      htmlFor="admin-expo-photo-input"
+                    >
+                      <input
+                        id="admin-expo-photo-input"
+                        type="file"
+                        accept="image/jpeg,image/png,image/*"
+                        style={{ display: "none" }}
+                        onChange={(e) => {
+                          const f = e.target.files?.[0] || null;
+                          e.target.value = "";
+                          if (f) handleSelectedPhotoFile(f);
+                        }}
+                      />
+                      {photoPreview ? (
+                        <img
+                          src={photoPreview}
+                          alt="Preview"
+                          className="shree-photo-thumb"
+                        />
+                      ) : (
+                        <div className="shree-photo-badge">
+                          <Upload size={14} />
+                        </div>
+                      )}
+                      <div className="shree-photo-meta">
+                        <span className="shree-photo-title">
+                          {photoFile
+                            ? photoFile.name
+                            : editTarget?.photo?.publicId
+                              ? "Photo already uploaded (Change)"
+                              : "Upload student photo"}
+                        </span>
+                        <span className="shree-photo-hint">JPG / PNG · Camera or Browse</span>
+                      </div>
+                      <span className="shree-photo-btn">
+                        {photoFile || editTarget?.photo?.publicId ? "Change" : "Browse"}
+                      </span>
+                    </label>
+                    <button
+                      type="button"
+                      className="shree-photo-camera-btn"
+                      title="Open Camera"
+                      onClick={() => setCameraOpen(true)}
+                    >
+                      <Camera size={17} />
+                      <span>Camera</span>
+                    </button>
+                    <input
+                      ref={nativeCameraInputRef}
+                      type="file"
+                      accept="image/*"
+                      capture="user"
+                      style={{ display: "none" }}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0] || null;
+                        e.target.value = "";
+                        if (f) handleSelectedPhotoFile(f);
+                      }}
+                    />
+                  </div>
+                </div>
               </div>
 
               <div className="crud-modal-actions">
@@ -1338,6 +1533,16 @@ export function ShreeExpoView({ canWrite = true, canVerify = false }) {
           </div>
         </div>
       )}
+      <CameraPhotoModal
+        open={cameraOpen}
+        onClose={() => setCameraOpen(false)}
+        onCapture={(file, previewUrl) => {
+          setPhotoFile(file);
+          setPhotoPreview(previewUrl);
+          notify.success("Photo captured!");
+        }}
+        onFallbackNativeCamera={() => nativeCameraInputRef.current?.click()}
+      />
     </div>
   );
 }

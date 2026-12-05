@@ -3,6 +3,7 @@ import QRCode from "qrcode";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { studentPhoto } from "./media.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -73,7 +74,10 @@ function drawFittedText(
  * Shree Ram Public School × ANVAYROBO visual card template (1024 × 682).
  */
 export async function buildExpoAdmitCardDoc(expoReg) {
-  const templatePath = getExpoAdmitTemplatePath();
+  const [templatePath, photoBuffer] = await Promise.all([
+    Promise.resolve(getExpoAdmitTemplatePath()),
+    studentPhoto(expoReg).catch(() => null),
+  ]);
 
   const verifyHost =
     process.env.PUBLIC_BASE_URL &&
@@ -82,7 +86,9 @@ export async function buildExpoAdmitCardDoc(expoReg) {
       : "https://shreeolympiad.srpskanhra.com";
 
   const passRef = expoReg.registrationNumber || String(expoReg._id || "");
-  const qrUrl = `${verifyHost}/shreeexpolive?pass=${encodeURIComponent(passRef)}`;
+  const qrUrl = expoReg.admitToken
+    ? `${verifyHost}/api/verify/${encodeURIComponent(expoReg.admitToken)}`
+    : `${verifyHost}/shreeexpolive?pass=${encodeURIComponent(passRef)}`;
 
   const qrBuffer = await QRCode.toBuffer(qrUrl, {
     width: 360,
@@ -106,6 +112,18 @@ export async function buildExpoAdmitCardDoc(expoReg) {
 
   // 1. Exact 1024 × 682 background template artwork
   doc.image(templatePath, 0, 0, { width: 1024, height: 682 });
+
+  // 1b. Actual Student Passport-Size Photo inside rounded photo frame (if uploaded)
+  if (photoBuffer) {
+    doc.save();
+    doc.roundedRect(42, 248, 188, 197, 8).clip();
+    doc.image(photoBuffer, 42, 248, {
+      cover: [188, 197],
+      align: "center",
+      valign: "center",
+    });
+    doc.restore();
+  }
 
   const navy = "#0B2E52";
   const valueX = 488;

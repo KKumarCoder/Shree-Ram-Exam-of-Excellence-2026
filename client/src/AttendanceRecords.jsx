@@ -18,7 +18,6 @@ import {
 import { api, downloadBlob } from "./api.js";
 import { notify } from "./notifications.js";
 import { supportedClasses } from "./portalData.js";
-import { ResponsiveFilterSheet } from "./components/ResponsiveUI.jsx";
 import "./attendance.css";
 import "./admin-records.css";
 
@@ -26,6 +25,7 @@ const initial = {
   search: "",
   studentClass: "",
   attendance: "",
+  event: "",
   from: "",
   to: "",
   page: 1,
@@ -87,7 +87,6 @@ export function AttendanceRecords({
     [saveError, setSaveError] = useState("");
   const [sendingCertId, setSendingCertId] = useState("");
   const [runningWorker, setRunningWorker] = useState(false);
-  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
   const dialog = useRef(null),
     saveLock = useRef(false),
     exportLock = useRef(false);
@@ -273,115 +272,70 @@ export function AttendanceRecords({
             </button>
           </div>
         </label>
-        <div className="resp-filter-desktop-bar">
-          <label>
-            <span>Class</span>
-            <select
-              aria-label="Attendance class"
-              value={filters.studentClass}
-              onChange={(e) => change("studentClass", e.target.value)}
-            >
-              <option value="">All classes</option>
-              {supportedClasses.map((studentClass) => (
-                <option key={studentClass}>{studentClass}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span>Attendance</span>
-            <select
-              value={filters.attendance}
-              onChange={(e) => change("attendance", e.target.value)}
-            >
-              <option value="">All students</option>
-              <option value="PRESENT">Present</option>
-              <option value="NOT_CHECKED_IN">Not checked in</option>
-            </select>
-          </label>
-          <label>
-            <span>Check-in from (IST)</span>
-            <input
-              type="date"
-              value={filters.from}
-              max={filters.to || undefined}
-              onChange={(e) => change("from", e.target.value)}
-            />
-          </label>
-          <label>
-            <span>Check-in to (IST)</span>
-            <input
-              type="date"
-              value={filters.to}
-              min={filters.from || undefined}
-              onChange={(e) => change("to", e.target.value)}
-            />
-          </label>
-          <button
-            type="button"
-            className="btn light"
-            onClick={() => {
-              setFilters(initial);
-              setSearch("");
-            }}
+        <label>
+          <span>Class</span>
+          <select
+            aria-label="Attendance class"
+            value={filters.studentClass}
+            onChange={(e) => change("studentClass", e.target.value)}
           >
-            Reset filters
-          </button>
-        </div>
-        <div className="resp-filter-mobile-bar">
-          <ResponsiveFilterSheet
-            open={filterSheetOpen}
-            onOpen={() => setFilterSheetOpen(true)}
-            onClose={() => setFilterSheetOpen(false)}
-            activeCount={[filters.studentClass, filters.attendance, filters.from, filters.to].filter(Boolean).length}
-            title="Filter Attendance"
-            onReset={() => {
-              setFilters(initial);
-              setSearch("");
-            }}
+            <option value="">All classes</option>
+            {supportedClasses.map((studentClass) => (
+              <option key={studentClass}>{studentClass}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span>Event</span>
+          <select
+            aria-label="Attendance event"
+            value={filters.event}
+            onChange={(e) => change("event", e.target.value)}
           >
-            <label>
-              <span>Class</span>
-              <select
-                value={filters.studentClass}
-                onChange={(e) => change("studentClass", e.target.value)}
-              >
-                <option value="">All classes</option>
-                {supportedClasses.map((studentClass) => (
-                  <option key={studentClass}>{studentClass}</option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span>Attendance</span>
-              <select
-                value={filters.attendance}
-                onChange={(e) => change("attendance", e.target.value)}
-              >
-                <option value="">All students</option>
-                <option value="PRESENT">Present</option>
-                <option value="NOT_CHECKED_IN">Not checked in</option>
-              </select>
-            </label>
-            <label>
-              <span>Check-in from (IST)</span>
-              <input
-                type="date"
-                value={filters.from}
-                max={filters.to || undefined}
-                onChange={(e) => change("from", e.target.value)}
-              />
-            </label>
-            <label>
-              <span>Check-in to (IST)</span>
-              <input
-                type="date"
-                value={filters.to}
-                min={filters.from || undefined}
-                onChange={(e) => change("to", e.target.value)}
-              />
-            </label>
-          </ResponsiveFilterSheet>
-        </div>
+            <option value="">All events</option>
+            <option value="OLYMPIAD">Shree Olympiad</option>
+            <option value="EXPO">Shree Expo 2027</option>
+          </select>
+        </label>
+        <label>
+          <span>Attendance</span>
+          <select
+            value={filters.attendance}
+            onChange={(e) => change("attendance", e.target.value)}
+          >
+            <option value="">All students</option>
+            <option value="PRESENT">Present</option>
+            <option value="NOT_CHECKED_IN">Not checked in</option>
+          </select>
+        </label>
+        <label>
+          <span>Check-in from (IST)</span>
+          <input
+            type="date"
+            value={filters.from}
+            max={filters.to || undefined}
+            onChange={(e) => change("from", e.target.value)}
+          />
+        </label>
+        <label>
+          <span>Check-in to (IST)</span>
+          <input
+            type="date"
+            value={filters.to}
+            min={filters.from || undefined}
+            onChange={(e) => change("to", e.target.value)}
+          />
+        </label>
+        <button
+          type="button"
+          className="btn light"
+          onClick={() => {
+            setFilters(initial);
+            setSearch("");
+          }}
+        >
+          Reset filters
+        </button>
       </form>
       {(filters.from || filters.to) && (
         <p className="attendance-note">
@@ -439,7 +393,7 @@ export function AttendanceRecords({
           </button>
         </div>
       )}
-      <div className="table-scroll records-table resp-desktop-only" aria-busy={loading}>
+      <div className="table-scroll records-table" aria-busy={loading}>
         <table>
           <thead>
             <tr>
@@ -459,7 +413,26 @@ export function AttendanceRecords({
                   <strong>{student.studentName}</strong>
                   <small>{student.guardianName}</small>
                 </td>
-                <td>{student.registrationNumber || student.applicationRef}</td>
+                <td>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "3px" }}>
+                    <span>{student.registrationNumber || student.applicationRef}</span>
+                    {student.source === "EXPO" && (
+                      <small
+                        style={{
+                          background: "#dbeafe",
+                          color: "#1e40af",
+                          fontWeight: 700,
+                          fontSize: "10px",
+                          padding: "1px 6px",
+                          borderRadius: "999px",
+                          width: "fit-content",
+                        }}
+                      >
+                        SHREE EXPO 2027
+                      </small>
+                    )}
+                  </div>
+                </td>
                 <td>{student.studentClass}</td>
                 <td>
                   <span
@@ -470,7 +443,25 @@ export function AttendanceRecords({
                 </td>
                 <td>{dateLabel(student.checkInAt)}</td>
                 <td>
-                  {student.certificateIssuedAt ? (
+                  {student.source === "EXPO" ? (
+                    student.checkInAt ? (
+                      <span
+                        className="status-pill present"
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "4px",
+                          width: "fit-content",
+                        }}
+                      >
+                        <CheckCircle2 size={12} /> Expo Checked In
+                      </span>
+                    ) : (
+                      <span style={{ color: "var(--muted)", fontSize: "12px" }}>
+                        Awaiting Expo scan
+                      </span>
+                    )
+                  ) : student.certificateIssuedAt ? (
                     <div style={{ display: "flex", flexDirection: "column", gap: "3px" }}>
                       <span
                         className="status-pill present"
@@ -492,8 +483,8 @@ export function AttendanceRecords({
                       <span
                         className="status-pill"
                         style={{
-                          background: "var(--warn-bg, #fef3c7)",
-                          color: "var(--warn-fg, #92400e)",
+                          background: "#fef3c7",
+                          color: "#92400e",
                           display: "inline-flex",
                           alignItems: "center",
                           gap: "4px",
@@ -519,33 +510,37 @@ export function AttendanceRecords({
                     <div className="record-actions">
                       {student.checkInAt ? (
                         <>
-                          <button
-                            type="button"
-                            className="admin-action-btn view-btn"
-                            onClick={() => previewCertificate(student.id)}
-                            title="Preview Certificate PDF"
-                            aria-label="Preview Certificate PDF"
-                          >
-                            <Eye size={15} />
-                          </button>
-                          <button
-                            type="button"
-                            className="admin-action-btn remind-btn"
-                            disabled={sendingCertId === student.id}
-                            onClick={() => sendCertificate(student.id)}
-                            title={
-                              student.certificateIssuedAt
-                                ? "Resend Certificate to WhatsApp"
-                                : "Send certificate right now to WhatsApp"
-                            }
-                            aria-label="Send Certificate to WhatsApp"
-                          >
-                            {sendingCertId === student.id ? (
-                              <Loader2 size={15} className="admin-spin" />
-                            ) : (
-                              <Send size={15} />
-                            )}
-                          </button>
+                          {student.source !== "EXPO" && (
+                            <>
+                              <button
+                                type="button"
+                                className="admin-action-btn view-btn"
+                                onClick={() => previewCertificate(student.id)}
+                                title="Preview Certificate PDF"
+                                aria-label="Preview Certificate PDF"
+                              >
+                                <Eye size={15} />
+                              </button>
+                              <button
+                                type="button"
+                                className="admin-action-btn remind-btn"
+                                disabled={sendingCertId === student.id}
+                                onClick={() => sendCertificate(student.id)}
+                                title={
+                                  student.certificateIssuedAt
+                                    ? "Resend Certificate to WhatsApp"
+                                    : "Send certificate right now to WhatsApp"
+                                }
+                                aria-label="Send Certificate to WhatsApp"
+                              >
+                                {sendingCertId === student.id ? (
+                                  <Loader2 size={15} className="admin-spin" />
+                                ) : (
+                                  <Send size={15} />
+                                )}
+                              </button>
+                            </>
+                          )}
                           <button
                             type="button"
                             className="admin-action-btn edit-btn"
@@ -597,122 +592,6 @@ export function AttendanceRecords({
                   : "No matching students"}
             </strong>
             <p>Adjust your filters or reset to view all confirmed students.</p>
-          </div>
-        )}
-      </div>
-
-      {/* Mobile Cards View (<= 767px) */}
-      <div className="resp-mobile-only" aria-busy={loading} style={{ marginTop: "12px" }}>
-        {!data.items.length ? (
-          <div className="records-empty">
-            <UserCheck size={28} />
-            <strong>
-              {loading
-                ? "Loading attendance…"
-                : error
-                  ? "Attendance unavailable"
-                  : "No matching students"}
-            </strong>
-            <p>Adjust your filters or reset to view all confirmed students.</p>
-          </div>
-        ) : (
-          <div className="resp-card-list">
-            {data.items.map((student) => (
-              <article key={student.id} className="resp-record-card">
-                <div className="resp-record-card-head">
-                  <div>
-                    <h4 className="resp-record-card-title">{student.studentName}</h4>
-                    <span className="resp-record-card-sub">
-                      {student.guardianName} · Class {student.studentClass}
-                    </span>
-                  </div>
-                  <span className={`status-pill ${student.checkInAt ? "present" : "absent"}`}>
-                    {student.checkInAt ? "Present" : "Not checked in"}
-                  </span>
-                </div>
-                <div className="resp-record-card-meta">
-                  <div className="resp-record-meta-item">
-                    <span>Reg / Ref</span>
-                    <strong>{student.registrationNumber || student.applicationRef}</strong>
-                  </div>
-                  <div className="resp-record-meta-item">
-                    <span>Check-in (IST)</span>
-                    <strong>{dateLabel(student.checkInAt)}</strong>
-                  </div>
-                  <div className="resp-record-meta-item" style={{ gridColumn: "1 / -1" }}>
-                    <span>Certificate</span>
-                    <strong>
-                      {student.certificateIssuedAt
-                        ? `Issued (${student.certificateNumber || "Official Cert"})`
-                        : student.checkInAt
-                          ? `Pending Auto ${delayHours}h`
-                          : "Awaiting exam check-in"}
-                    </strong>
-                  </div>
-                </div>
-                {canEdit && (
-                  <div className="resp-record-card-actions">
-                    {student.checkInAt ? (
-                      <>
-                        <button
-                          type="button"
-                          className="admin-action-btn view-btn"
-                          onClick={() => previewCertificate(student.id)}
-                          title="Preview Certificate PDF"
-                          aria-label="Preview Certificate PDF"
-                        >
-                          <Eye size={15} />
-                        </button>
-                        <button
-                          type="button"
-                          className="admin-action-btn remind-btn"
-                          disabled={sendingCertId === student.id}
-                          onClick={() => sendCertificate(student.id)}
-                          title="Send Certificate to WhatsApp"
-                          aria-label="Send Certificate to WhatsApp"
-                        >
-                          {sendingCertId === student.id ? (
-                            <Loader2 size={15} className="admin-spin" />
-                          ) : (
-                            <Send size={15} />
-                          )}
-                        </button>
-                        <button
-                          type="button"
-                          className="admin-action-btn edit-btn"
-                          disabled={loading || !!error || saving}
-                          onClick={() => open(student)}
-                          title="Edit check-in time"
-                          aria-label="Edit check-in time"
-                        >
-                          <Pencil size={15} />
-                        </button>
-                        <button
-                          type="button"
-                          className="admin-action-btn delete-btn"
-                          disabled={loading || !!error || saving}
-                          onClick={() => open(student, true)}
-                          title="Delete attendance entry"
-                          aria-label="Delete attendance entry"
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      </>
-                    ) : (
-                      <button
-                        type="button"
-                        className="erp-btn-cta"
-                        style={{ flex: 1, justifyContent: "center" }}
-                        disabled={loading || !!error || saving}
-                        onClick={() => open(student)}
-                      >
-                        <UserCheck size={15} /> Mark Present
-                      </button>
-                    )}
-                  </div>
-                )}
-              </article>
-            ))}
           </div>
         )}
       </div>

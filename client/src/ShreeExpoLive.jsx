@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   Check,
   CheckCircle2,
@@ -9,6 +9,8 @@ import {
   Image as ImageIcon,
   RotateCcw,
   Download,
+  Upload,
+  Camera,
 } from "lucide-react";
 import { api } from "./api.js";
 import { notify } from "./notifications.js";
@@ -17,6 +19,7 @@ import {
   openRazorpayCheckout,
   InAppBrowserNotice,
 } from "./razorpayHelper.jsx";
+import { CameraPhotoModal, normalizePhotoFile } from "./CameraPhotoModal.jsx";
 import "./shree-expo-live.css";
 
 const CLASS_OPTIONS = [
@@ -51,6 +54,34 @@ export function ShreeExpoLive() {
   const [submitting, setSubmitting] = useState(false);
   const [confirmedDoc, setConfirmedDoc] = useState(null);
   const [paymentError, setPaymentError] = useState("");
+  const [photo, setPhoto] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const nativeCameraInputRef = useRef(null);
+
+  const handleSelectedPhotoFile = async (rawFile) => {
+    if (!rawFile) return;
+    try {
+      const processed = await normalizePhotoFile(rawFile);
+      if (
+        !processed ||
+        !["image/jpeg", "image/png"].includes(processed.type) ||
+        processed.size > 5 * 1024 * 1024
+      ) {
+        notify.error("Please upload a JPG or PNG image under 5 MB.");
+        setPhoto(null);
+        setPhotoPreview(null);
+        return;
+      }
+      setPhoto(processed);
+      setPhotoPreview(URL.createObjectURL(processed));
+      setFieldErrors((prev) => ({ ...prev, photo: "" }));
+    } catch (err) {
+      notify.error(err?.message || "Could not process selected photo.");
+      setPhoto(null);
+      setPhotoPreview(null);
+    }
+  };
 
   // Modals
   const [posterOpen, setPosterOpen] = useState(false);
@@ -116,6 +147,9 @@ export function ShreeExpoLive() {
     if (!form.address.trim() || form.address.trim().length < 3) {
       errs.address = "Please enter complete residential address / village / city.";
     }
+    if (!photo) {
+      errs.photo = "Please upload or click student's passport-size photo.";
+    }
     setFieldErrors(errs);
     return Object.keys(errs).length === 0;
   };
@@ -141,6 +175,14 @@ export function ShreeExpoLive() {
 
       if (!orderData?.orderId) {
         throw new Error("Could not initialize payment order.");
+      }
+
+      if (photo) {
+        const fd = new FormData();
+        fd.append("registrationId", String(orderData.registrationId));
+        fd.append("orderId", String(orderData.orderId));
+        fd.append("photo", photo);
+        await api.post("/expo/photo", fd, { timeout: 45000 });
       }
 
       await openRazorpayCheckout({
@@ -281,12 +323,38 @@ export function ShreeExpoLive() {
               </div>
 
               <div className="expo-pass-body">
-                <div className="expo-pass-event-title">
-                  <h2>SHREE EXPO 2027 — ENTRY CONFIRMED</h2>
-                  <p>
-                    Bridging the Gap to Tomorrow's Classroom | Explore • Build •
-                    Innovate
-                  </p>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: "14px",
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <div className="expo-pass-event-title" style={{ flex: 1 }}>
+                    <h2>SHREE EXPO 2027 — ENTRY CONFIRMED</h2>
+                    <p>
+                      Bridging the Gap to Tomorrow's Classroom | Explore • Build •
+                      Innovate
+                    </p>
+                  </div>
+                  {confirmedDoc.photo?.publicId && (
+                    <img
+                      src={`/api/expo/photo/${encodeURIComponent(
+                        confirmedDoc.registrationNumber || confirmedDoc._id
+                      )}?t=${Date.now()}`}
+                      alt={`${confirmedDoc.studentName} photo`}
+                      style={{
+                        width: "74px",
+                        height: "84px",
+                        objectFit: "cover",
+                        borderRadius: "8px",
+                        border: "2px solid #073657",
+                        flexShrink: 0,
+                      }}
+                    />
+                  )}
                 </div>
 
                 <div className="expo-pass-grid">
@@ -397,6 +465,8 @@ export function ShreeExpoLive() {
                 className="btn light"
                 onClick={() => {
                   setConfirmedDoc(null);
+                  setPhoto(null);
+                  setPhotoPreview(null);
                   setForm({
                     studentName: "",
                     studentClass: "Class 6",
@@ -538,6 +608,85 @@ export function ShreeExpoLive() {
                           );
                         })}
                       </div>
+                    </div>
+                  </div>
+
+                  {/* 3b. Student Passport-Size Photo */}
+                  <div
+                    className={`expo-field-row ${fieldErrors.photo ? "has-error" : ""}`}
+                  >
+                    <label className="expo-row-label">
+                      <span>Student Photo</span>
+                      <span className="req">*</span>
+                    </label>
+                    <div className="expo-row-control">
+                      <div className="shree-photo-row">
+                        <label
+                          className="shree-photo-card"
+                          htmlFor="expo-student-photo-input"
+                        >
+                          <input
+                            id="expo-student-photo-input"
+                            type="file"
+                            accept="image/jpeg,image/png,image/*"
+                            style={{ display: "none" }}
+                            onChange={(e) => {
+                              const file = e.target.files?.[0] || null;
+                              e.target.value = "";
+                              if (file) handleSelectedPhotoFile(file);
+                            }}
+                          />
+                          {photoPreview ? (
+                            <img
+                              src={photoPreview}
+                              alt="Student preview"
+                              className="shree-photo-thumb"
+                            />
+                          ) : (
+                            <div className="shree-photo-badge">
+                              <Upload size={14} />
+                            </div>
+                          )}
+                          <div className="shree-photo-meta">
+                            <span className="shree-photo-title">
+                              {photo
+                                ? photo.name
+                                : "Upload or click photo"}
+                            </span>
+                            <span className="shree-photo-hint">
+                              Passport photo (Admit Card)
+                            </span>
+                          </div>
+                          <span className="shree-photo-btn">
+                            {photo ? "Change" : "Browse"}
+                          </span>
+                        </label>
+                        <button
+                          type="button"
+                          className="shree-photo-camera-btn"
+                          title="Open Camera to Click Student Photo"
+                          aria-label="Open Camera to Click Student Photo"
+                          onClick={() => setCameraOpen(true)}
+                        >
+                          <Camera size={17} />
+                          <span>Camera</span>
+                        </button>
+                        <input
+                          ref={nativeCameraInputRef}
+                          type="file"
+                          accept="image/*"
+                          capture="user"
+                          style={{ display: "none" }}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0] || null;
+                            e.target.value = "";
+                            if (file) handleSelectedPhotoFile(file);
+                          }}
+                        />
+                      </div>
+                      {fieldErrors.photo && (
+                        <span className="expo-row-err">{fieldErrors.photo}</span>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -913,6 +1062,17 @@ export function ShreeExpoLive() {
           </div>
         )}
       </div>
+      <CameraPhotoModal
+        open={cameraOpen}
+        onClose={() => setCameraOpen(false)}
+        onCapture={(file, previewUrl) => {
+          setPhoto(file);
+          setPhotoPreview(previewUrl);
+          setFieldErrors((prev) => ({ ...prev, photo: "" }));
+          notify.success("Photo clicked! Ready for Admit Card.");
+        }}
+        onFallbackNativeCamera={() => nativeCameraInputRef.current?.click()}
+      />
     </main>
   );
 }

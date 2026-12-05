@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import { Camera, RotateCcw, Check, X, SwitchCamera, Smartphone } from "lucide-react";
+import "./camera-modal.css";
 
 const MAX_OUTPUT_DIMENSION = 1200;
 const MAX_PASS_BYTES = 4.5 * 1024 * 1024;

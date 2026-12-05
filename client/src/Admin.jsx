@@ -129,17 +129,42 @@ function CheckInResultDialog({ result, onClose }) {
           <h2 id="checkin-result-title">
             {result.alreadyCheckedIn
               ? "Attendance already recorded"
-              : "Attendance confirmed"}
+              : registration.source === "EXPO"
+                ? "Shree Expo 2027 Attendance Confirmed"
+                : "Attendance confirmed"}
           </h2>
+          {registration.source === "EXPO" && (
+            <span
+              style={{
+                display: "inline-block",
+                fontSize: "11px",
+                fontWeight: 800,
+                letterSpacing: "0.06em",
+                padding: "2px 8px",
+                borderRadius: "999px",
+                background: "#dbeafe",
+                color: "#1e40af",
+                marginBottom: "6px",
+              }}
+            >
+              SHREE EXPO 2027
+            </span>
+          )}
           <p className="checkin-result-name">{registration.studentName}</p>
           <div className="checkin-result-details">
-            <span>Class {registration.studentClass}</span>
+            <span>
+              {String(registration.studentClass || "").toLowerCase().startsWith("class")
+                ? registration.studentClass
+                : `Class ${registration.studentClass}`}
+            </span>
             <strong>{registration.registrationNumber}</strong>
           </div>
           <p className="checkin-result-message">
             {result.alreadyCheckedIn
               ? "This admit card was scanned earlier. No duplicate check-in was added."
-              : "Student marked present! Participation certificate will be automatically emailed 4 hours after check-in."}
+              : registration.source === "EXPO"
+                ? "Shree Expo 2027 participant marked present cleanly!"
+                : "Student marked present! Participation certificate will be automatically emailed 4 hours after check-in."}
           </p>
           <button
             type="button"

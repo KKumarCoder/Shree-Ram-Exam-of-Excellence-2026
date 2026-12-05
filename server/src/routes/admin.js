@@ -30,6 +30,7 @@ import {
   Audit,
   ReminderLog,
   Challenge,
+  ExpoRegistration,
 } from "../models/index.js";
 import { issueToken, authenticate, adminRoles } from "../middleware/auth.js";
 import { safeRegistration, publicSettings } from "./public.js";
@@ -849,12 +850,24 @@ r.get("/check-in/:id/photo", examiner, async (req, res) => {
     _id: req.params.id,
     status: "CONFIRMED",
   });
-  if (!student?.photo?.publicId)
+  if (student?.photo?.publicId) {
+    const buffer = await studentPhoto(student);
+    return res
+      .set("Cache-Control", "private, no-store")
+      .set("Content-Type", student.photo.contentType)
+      .send(buffer);
+  }
+  const expoDoc = await ExpoRegistration.findOne({
+    _id: req.params.id,
+    status: "CONFIRMED",
+  });
+  if (!expoDoc?.photo?.publicId) {
     return res.status(404).json({ error: "Student photo is unavailable." });
-  const buffer = await studentPhoto(student);
+  }
+  const buffer = await studentPhoto(expoDoc);
   res
     .set("Cache-Control", "private, no-store")
-    .set("Content-Type", student.photo.contentType)
+    .set("Content-Type", expoDoc.photo.contentType)
     .send(buffer);
 });
 r.post("/check-in", examiner, async (req, res) => {
@@ -867,24 +880,72 @@ r.post("/check-in", examiner, async (req, res) => {
     { $set: { checkInAt: new Date() } },
     { new: true },
   );
-  if (!s) {
-    const existing = await Registration.findOne({
-      admitToken: token,
-      status: "CONFIRMED",
+  if (s) {
+    await Audit.create({
+      actor: String(req.admin._id),
+      action: "EXAM_CHECK_IN",
+      registrationId: s._id,
     });
-    if (existing?.checkInAt)
-      return res.json({
-        registration: safeRegistration(existing),
-        alreadyCheckedIn: true,
-      });
-    return res.status(404).json({ error: "Invalid or cancelled admit card." });
+    return res.json({
+      registration: { ...safeRegistration(s), source: "OLYMPIAD" },
+      alreadyCheckedIn: false,
+    });
   }
-  await Audit.create({
-    actor: String(req.admin._id),
-    action: "EXAM_CHECK_IN",
-    registrationId: s._id,
+
+  const existing = await Registration.findOne({
+    admitToken: token,
+    status: "CONFIRMED",
   });
-  res.json({ registration: safeRegistration(s), alreadyCheckedIn: false });
+  if (existing?.checkInAt) {
+    return res.json({
+      registration: { ...safeRegistration(existing), source: "OLYMPIAD" },
+      alreadyCheckedIn: true,
+    });
+  }
+
+  const safeExpoCheckIn = (doc) => ({
+    id: String(doc._id),
+    source: "EXPO",
+    studentName: doc.studentName,
+    studentClass: doc.studentClass,
+    fatherName: doc.fatherName,
+    registrationNumber: doc.registrationNumber,
+    checkInAt: doc.checkInAt,
+  });
+
+  const expoDoc = await ExpoRegistration.findOneAndUpdate(
+    { admitToken: token, status: "CONFIRMED", checkInAt: null },
+    { $set: { checkInAt: new Date() } },
+    { new: true },
+  );
+  if (expoDoc) {
+    await Audit.create({
+      actor: String(req.admin._id),
+      action: "EXPO_CHECK_IN",
+      details: {
+        expoRegistrationId: String(expoDoc._id),
+        registrationNumber: expoDoc.registrationNumber,
+        studentName: expoDoc.studentName,
+      },
+    });
+    return res.json({
+      registration: safeExpoCheckIn(expoDoc),
+      alreadyCheckedIn: false,
+    });
+  }
+
+  const existingExpo = await ExpoRegistration.findOne({
+    admitToken: token,
+    status: "CONFIRMED",
+  });
+  if (existingExpo?.checkInAt) {
+    return res.json({
+      registration: safeExpoCheckIn(existingExpo),
+      alreadyCheckedIn: true,
+    });
+  }
+
+  return res.status(404).json({ error: "Invalid or cancelled admit card." });
 });
 r.get("/settings", async (req, res) => res.json(await publicSettings()));
 // Separate from payment settings so publishing content cannot alter payment configuration.

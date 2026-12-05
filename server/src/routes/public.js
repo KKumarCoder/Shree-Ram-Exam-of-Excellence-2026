@@ -1634,15 +1634,32 @@ r.get("/verify/:token", async (req, res) => {
     admitToken: req.params.token,
     status: "CONFIRMED",
   });
-  if (!s) return res.status(404).json({ valid: false });
+  if (s) {
+    return res.json({
+      valid: true,
+      source: "OLYMPIAD",
+      registrationNumber: s.registrationNumber,
+      studentName: s.studentName,
+      studentClass: s.studentClass,
+      room: s.room,
+      seat: s.seat,
+      checkedIn: !!s.checkInAt,
+    });
+  }
+  const expoReg = await ExpoRegistration.findOne({
+    admitToken: req.params.token,
+    status: "CONFIRMED",
+  });
+  if (!expoReg) return res.status(404).json({ valid: false });
   res.json({
     valid: true,
-    registrationNumber: s.registrationNumber,
-    studentName: s.studentName,
-    studentClass: s.studentClass,
-    room: s.room,
-    seat: s.seat,
-    checkedIn: !!s.checkInAt,
+    source: "EXPO",
+    registrationNumber: expoReg.registrationNumber,
+    studentName: expoReg.studentName,
+    studentClass: expoReg.studentClass,
+    room: "Shree Expo 2027",
+    seat: expoReg.registrationNumber,
+    checkedIn: !!expoReg.checkInAt,
   });
 });
 r.get("/certificate/download/:token", async (req, res) => {

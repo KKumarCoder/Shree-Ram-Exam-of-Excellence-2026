@@ -1,14 +1,24 @@
 import express from "express";
 import { ExpoRegistration, Counter, Audit } from "../models/index.js";
-import { adminRoles } from "../middleware/auth.js";
+import { adminRoles, randomToken } from "../middleware/auth.js";
 import { confirmExpoRegistration } from "./expo.js";
 import { expoAdmitPdf } from "../services/expoAdmitPdf.js";
 import { sendExpoAdmitCardWhatsApp } from "../services/apitxt/index.js";
 import { safeCsv } from "../utils/validation.js";
+import { memoryUpload, validateUpload } from "../utils/uploads.js";
+import {
+  uploadMedia,
+  deleteMedia,
+  studentPhoto,
+} from "../services/media.js";
 
 const router = express.Router();
 const writable = adminRoles("SUPER_ADMIN", "ADMIN");
 const verifier = adminRoles("SUPER_ADMIN", "ADMIN", "PAYMENT_VERIFIER");
+const expoAdminPhotoUpload = memoryUpload("photo", 5, [
+  "image/jpeg",
+  "image/png",
+]);
 
 function escapeRegex(value = "") {
   return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -32,6 +42,11 @@ function buildExpoFilter(query = {}) {
     q.paymentMode = { $in: ["cash", "admin_manual"] };
   } else if (query.paymentMode === "razorpay") {
     q.paymentMode = "razorpay";
+  }
+  if (query.attendance === "PRESENT") {
+    q.checkInAt = { $ne: null };
+  } else if (query.attendance === "NOT_CHECKED_IN") {
+    q.checkInAt = null;
   }
   if (query.search && String(query.search).trim()) {
     const rx = new RegExp(escapeRegex(String(query.search).trim()), "i");
@@ -66,6 +81,7 @@ router.get("/", async (req, res) => {
     pendingCount,
     cancelledCount,
     whatsappSentCount,
+    checkedInCount,
     revenueAgg,
   ] = await Promise.all([
     ExpoRegistration.find(q)
@@ -79,6 +95,10 @@ router.get("/", async (req, res) => {
     ExpoRegistration.countDocuments({ status: "DRAFT" }),
     ExpoRegistration.countDocuments({ status: "CANCELLED" }),
     ExpoRegistration.countDocuments({ admitCardWhatsAppStatus: "SENT" }),
+    ExpoRegistration.countDocuments({
+      status: "CONFIRMED",
+      checkInAt: { $ne: null },
+    }),
     ExpoRegistration.aggregate([
       { $match: { status: "CONFIRMED", paymentStatus: "SUCCESS" } },
       {
@@ -123,6 +143,7 @@ router.get("/", async (req, res) => {
       pendingCount,
       cancelledCount,
       whatsappSentCount,
+      checkedInCount,
       cashCount,
       cashRevenue,
       onlineCount,
@@ -269,6 +290,8 @@ router.get("/export.csv", async (req, res) => {
     "Payment / Receipt ID",
     "Order ID",
     "WhatsApp Admit Card",
+    "Photo Uploaded",
+    "Check-In (IST)",
     "Created At",
   ];
 
@@ -290,6 +313,12 @@ router.get("/export.csv", async (req, res) => {
         r.razorpayPaymentId || "",
         r.razorpayOrderId || "",
         r.admitCardWhatsAppStatus || "PENDING",
+        r.photo?.publicId ? "YES" : "NO",
+        r.checkInAt
+          ? new Date(r.checkInAt).toLocaleString("en-IN", {
+              timeZone: "Asia/Kolkata",
+            })
+          : "",
         r.createdAt ? new Date(r.createdAt).toISOString() : "",
       ]
         .map(safeCsv)
@@ -539,6 +568,60 @@ router.delete("/:id", writable, async (req, res) => {
 });
 
 /**
+ * 5b. Upload / Replace Student Passport Photo (Admin)
+ * POST /api/admin/expo/:id/photo
+ */
+router.post("/:id/photo", writable, expoAdminPhotoUpload, async (req, res) => {
+  const doc = await ExpoRegistration.findById(req.params.id);
+  if (!doc) {
+    return res.status(404).json({ error: "Expo participant record not found." });
+  }
+  const metadata = await validateUpload(req.file, "photos");
+  const photo = await uploadMedia(req.file.buffer, metadata);
+  const prior = doc.photo;
+
+  doc.photo = photo;
+  doc.admitCardPdfUrl = "";
+  await doc.save();
+  await deleteMedia(prior);
+
+  await Audit.create({
+    actor: String(req.admin._id),
+    action: "EXPO_PHOTO_UPDATED",
+    details: {
+      expoRegistrationId: String(doc._id),
+      registrationNumber: doc.registrationNumber || "DRAFT",
+      studentName: doc.studentName,
+    },
+  });
+
+  res.json({
+    success: true,
+    message: "Participant photo updated successfully.",
+    item: doc,
+  });
+});
+
+/**
+ * 5c. Fetch Student Passport Photo (Admin Preview)
+ * GET /api/admin/expo/:id/photo
+ */
+router.get("/:id/photo", async (req, res) => {
+  const doc = await ExpoRegistration.findById(req.params.id);
+  if (!doc?.photo?.publicId) {
+    return res.status(404).json({ error: "Participant photo is unavailable." });
+  }
+  const buffer = await studentPhoto(doc);
+  if (!buffer) {
+    return res.status(404).json({ error: "Participant photo is unavailable." });
+  }
+  res
+    .set("Cache-Control", "private, no-store")
+    .set("Content-Type", doc.photo.contentType)
+    .send(buffer);
+});
+
+/**
  * 6. Download / Preview Official Expo Admit Card PDF (Admin)
  * GET /api/admin/expo/:id/admit-card
  */
@@ -551,6 +634,10 @@ router.get("/:id/admit-card", async (req, res) => {
     return res
       .status(400)
       .json({ error: "Admit card can only be generated for confirmed participants." });
+  }
+  if (!doc.admitToken) {
+    doc.admitToken = randomToken();
+    await doc.save();
   }
   await expoAdmitPdf(res, doc);
 });

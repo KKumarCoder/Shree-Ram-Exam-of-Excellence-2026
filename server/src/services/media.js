@@ -1,6 +1,11 @@
 import crypto from 'node:crypto';
 import { v2 as cloudinary } from 'cloudinary';
-import { MediaAsset, Registration, Payment } from '../models/index.js';
+import {
+  MediaAsset,
+  Registration,
+  Payment,
+  ExpoRegistration,
+} from '../models/index.js';
 import { validPhoto } from '../utils/uploads.js';
 
 const unavailable = () => Object.assign(new Error('File service is temporarily unavailable. Please retry shortly.'), { status: 503 });
@@ -90,11 +95,12 @@ export async function sweepMedia() {
     const row = await MediaAsset.findOneAndUpdate({ sweepAt: { $lte: now } },
       { $set: { sweepAt: new Date(Date.now() + 86400000) } }, { new: true, sort: { sweepAt: 1 } }).lean();
     if (!row) break;
-    const [photo, receipt] = await Promise.all([
+    const [photo, receipt, expoPhoto] = await Promise.all([
       Registration.exists({ 'photo.publicId': row.asset.publicId }),
       Payment.exists({ 'receipt.publicId': row.asset.publicId }),
+      ExpoRegistration.exists({ 'photo.publicId': row.asset.publicId }),
     ]);
-    if (!photo && !receipt) await deleteMedia(row.asset);
+    if (!photo && !receipt && !expoPhoto) await deleteMedia(row.asset);
   }
 }
 export function startMediaWorker() {

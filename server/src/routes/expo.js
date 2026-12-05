@@ -1,11 +1,18 @@
 import express from "express";
 import crypto from "crypto";
 import { ExpoRegistration, Counter } from "../models/index.js";
-import { authenticate } from "../middleware/auth.js";
+import { authenticate, randomToken } from "../middleware/auth.js";
 import { expoAdmitPdf } from "../services/expoAdmitPdf.js";
 import { sendExpoAdmitCardWhatsApp } from "../services/apitxt/index.js";
+import { memoryUpload, validateUpload } from "../utils/uploads.js";
+import {
+  uploadMedia,
+  deleteMedia,
+  studentPhoto,
+} from "../services/media.js";
 
 const r = express.Router();
+const expoPhotoUpload = memoryUpload("photo", 5, ["image/jpeg", "image/png"]);
 
 /**
  * Atomically confirms an ExpoRegistration after payment completion and triggers
@@ -24,6 +31,10 @@ export async function confirmExpoRegistration(
       { new: true, upsert: true, setDefaultsOnInsert: true }
     );
     reg.registrationNumber = `EXPO27-${seq.seq + 1000}`;
+  }
+
+  if (!reg.admitToken) {
+    reg.admitToken = randomToken();
   }
 
   reg.status = "CONFIRMED";
@@ -204,6 +215,50 @@ r.post("/order", async (req, res) => {
     phone: reg.phone,
     studentClass: reg.studentClass,
   });
+});
+
+/**
+ * 1b. Upload Student Passport-Size Photo for an Expo Registration Draft
+ */
+r.post("/photo", expoPhotoUpload, async (req, res) => {
+  const { registrationId, orderId } = req.body || {};
+  if (
+    !registrationId ||
+    !/^[0-9a-fA-F]{24}$/.test(String(registrationId)) ||
+    !orderId
+  ) {
+    return res
+      .status(400)
+      .json({ error: "Missing registration or payment order reference." });
+  }
+
+  const reg = await ExpoRegistration.findOne({
+    _id: registrationId,
+    razorpayOrderId: String(orderId).trim(),
+    status: "DRAFT",
+  });
+  if (!reg) {
+    return res
+      .status(404)
+      .json({ error: "Draft Expo registration not found for photo upload." });
+  }
+
+  const metadata = await validateUpload(req.file, "photos");
+  const photo = await uploadMedia(req.file.buffer, metadata);
+  const prior = reg.photo;
+
+  const updated = await ExpoRegistration.findByIdAndUpdate(
+    reg._id,
+    { $set: { photo, admitCardPdfUrl: "" } },
+    { new: true }
+  );
+  if (!updated) {
+    await deleteMedia(photo);
+    return res.status(404).json({ error: "Registration record not found." });
+  }
+  await deleteMedia(prior);
+
+  res.json({ success: true, photoUploaded: true });
 });
 
 function verifyRazorpaySignature(orderId, paymentId, signature) {
@@ -423,7 +478,41 @@ r.get(["/admit-card/:token", "/admit-card/:token.pdf"], async (req, res) => {
       .send("Admit card not found or payment has not been completed.");
   }
 
+  if (!reg.admitToken) {
+    reg.admitToken = randomToken();
+    await reg.save();
+  }
+
   await expoAdmitPdf(res, reg);
+});
+
+/**
+ * 2c. Serve Confirmed Expo Participant Passport Photo
+ */
+r.get("/photo/:token", async (req, res) => {
+  const token = String(req.params.token || "").trim();
+  const query = token.toUpperCase().startsWith("EXPO27-")
+    ? { registrationNumber: token.toUpperCase() }
+    : /^[0-9a-fA-F]{24}$/.test(token)
+      ? { _id: token }
+      : null;
+
+  if (!query) return res.status(404).send("Not found.");
+
+  const reg = await ExpoRegistration.findOne({
+    ...query,
+    status: "CONFIRMED",
+    paymentStatus: "SUCCESS",
+  });
+  if (!reg?.photo?.publicId) {
+    return res.status(404).send("Photo not available.");
+  }
+  const buffer = await studentPhoto(reg);
+  if (!buffer) return res.status(404).send("Photo not available.");
+  res
+    .set("Cache-Control", "private, no-store")
+    .set("Content-Type", reg.photo.contentType)
+    .send(buffer);
 });
 
 /**

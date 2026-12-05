@@ -1,0 +1,346 @@
+/* Shared Photo Capture Row & Live Camera Modal */
+.shree-photo-row {
+  display: flex !important;
+  align-items: stretch !important;
+  gap: 8px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+
+.shree-photo-card {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 10px !important;
+  background: #f8fafc !important;
+  border: 1px dashed #cbd5e1 !important;
+  border-radius: 6px !important;
+  padding: 4px 10px !important;
+  cursor: pointer !important;
+  transition: all 0.15s ease !important;
+  height: 42px !important;
+  min-height: 42px !important;
+  box-sizing: border-box !important;
+  flex: 1 !important;
+  min-width: 0 !important;
+  text-align: left !important;
+}
+
+.shree-photo-card:hover {
+  border-color: #073657 !important;
+  background: #f1f5f9 !important;
+}
+
+.shree-photo-thumb {
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 4px !important;
+  object-fit: cover !important;
+  border: 1px solid #cbd5e1 !important;
+  flex-shrink: 0 !important;
+}
+
+.shree-photo-badge {
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 50% !important;
+  background: #e2e8f0 !important;
+  color: #475569 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+}
+
+.shree-photo-badge-success {
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 50% !important;
+  background: #dcfce7 !important;
+  color: #16a34a !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+}
+
+.shree-photo-meta {
+  flex: 1 !important;
+  min-width: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  text-align: left !important;
+}
+
+.shree-photo-title {
+  font-size: 0.82rem !important;
+  font-weight: 600 !important;
+  color: #1e293b !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  line-height: 1.2 !important;
+}
+
+.shree-photo-hint {
+  font-size: 0.7rem !important;
+  color: #64748b !important;
+  line-height: 1.1 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+.shree-photo-btn {
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 4px !important;
+  padding: 4px 9px !important;
+  font-size: 0.76rem !important;
+  font-weight: 600 !important;
+  color: #073657 !important;
+  flex-shrink: 0 !important;
+}
+
+.shree-photo-camera-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  height: 42px !important;
+  min-height: 42px !important;
+  padding: 0 12px !important;
+  border-radius: 6px !important;
+  border: 1px solid #073657 !important;
+  background: #073657 !important;
+  color: #ffffff !important;
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  flex-shrink: 0 !important;
+  white-space: nowrap !important;
+}
+
+.shree-photo-camera-btn:hover {
+  background: #0b4a75 !important;
+}
+
+[data-theme="dark"] .shree-photo-card {
+  background: #0f172a !important;
+  border-color: #334155 !important;
+}
+
+[data-theme="dark"] .shree-photo-title {
+  color: #f8fafc !important;
+}
+
+[data-theme="dark"] .shree-photo-hint {
+  color: #94a3b8 !important;
+}
+
+[data-theme="dark"] .shree-photo-btn {
+  background: #1e293b !important;
+  border-color: #334155 !important;
+  color: #38bdf8 !important;
+}
+
+[data-theme="dark"] .shree-photo-badge {
+  background: #1e293b !important;
+  color: #94a3b8 !important;
+}
+
+[data-theme="dark"] .shree-photo-camera-btn {
+  background: #0284c7 !important;
+  border-color: #0284c7 !important;
+  color: #ffffff !important;
+}
+
+@media (max-width: 440px) {
+  .shree-photo-camera-btn span {
+    display: none;
+  }
+  .shree-photo-camera-btn {
+    padding: 0 10px !important;
+  }
+}
+
+/* Camera Modal */
+.shree-cam-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(15, 23, 42, 0.78);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.shree-cam-modal {
+  width: 100%;
+  max-width: 400px;
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.35);
+  border: 1px solid #e2e8f0;
+}
+
+[data-theme="dark"] .shree-cam-modal {
+  background: #0f172a;
+  color: #f8fafc;
+  border-color: #334155;
+}
+
+.shree-cam-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+[data-theme="dark"] .shree-cam-header {
+  border-color: #1e293b;
+}
+
+.shree-cam-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.shree-cam-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.shree-cam-icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+[data-theme="dark"] .shree-cam-icon-btn {
+  background: #1e293b;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+.shree-cam-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  max-height: 62vh;
+  background: #020617;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.shree-cam-video,
+.shree-cam-preview-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.shree-cam-video.mirrored {
+  transform: scaleX(-1);
+}
+
+.shree-cam-guide {
+  position: absolute;
+  inset: 14% 16%;
+  border: 2px dashed rgba(255, 255, 255, 0.72);
+  border-radius: 14px;
+  pointer-events: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 10px;
+}
+
+.shree-cam-guide-hint {
+  background: rgba(15, 23, 42, 0.72);
+  color: #ffffff;
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.shree-cam-error {
+  padding: 24px;
+  text-align: center;
+  color: #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.shree-cam-footer {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  border-top: 1px solid #e2e8f0;
+}
+
+[data-theme="dark"] .shree-cam-footer {
+  border-color: #1e293b;
+}
+
+.shree-cam-btn {
+  flex: 1;
+  min-height: 42px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 0.88rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  padding: 8px 12px;
+}
+
+.shree-cam-btn.primary {
+  background: #073657;
+  color: #ffffff;
+}
+
+.shree-cam-btn.secondary {
+  background: #f1f5f9;
+  color: #1e293b;
+  border-color: #cbd5e1;
+}
+
+[data-theme="dark"] .shree-cam-btn.primary {
+  background: #0284c7;
+}
+
+[data-theme="dark"] .shree-cam-btn.secondary {
+  background: #1e293b;
+  color: #e2e8f0;
+  border-color: #334155;
+}

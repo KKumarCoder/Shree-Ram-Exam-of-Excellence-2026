@@ -577,6 +577,9 @@ export const ExpoRegistration = model(
         index: true,
       },
       confirmedAt: { type: Date, default: null },
+      photo: { type: mediaSchema, default: null },
+      admitToken: { type: String, unique: true, sparse: true, index: true },
+      checkInAt: { type: Date, default: null },
       admitCardPdfUrl: { type: String, default: "" },
       admitCardWhatsAppStatus: {
         type: String,
