@@ -21,7 +21,13 @@ import express from "express";
 import { withOtpLock } from "../services/otpSecurity.js";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
-import { downloadMedia, studentPhoto } from "../services/media.js";
+import {
+  downloadMedia,
+  studentPhoto,
+  uploadMedia,
+  deleteMedia,
+} from "../services/media.js";
+import { memoryUpload, validateUpload } from "../utils/uploads.js";
 import {
   Admin,
   Registration,
@@ -32,7 +38,7 @@ import {
   Challenge,
   ExpoRegistration,
 } from "../models/index.js";
-import { issueToken, authenticate, adminRoles } from "../middleware/auth.js";
+import { issueToken, authenticate, adminRoles, randomToken } from "../middleware/auth.js";
 import { safeRegistration, publicSettings } from "./public.js";
 import { confirmRegistration } from "../services/confirm.js";
 import { admitPdf, applicationReceiptPdf } from "../services/pdf.js";
@@ -52,6 +58,10 @@ const r = express.Router();
 const writable = adminRoles("SUPER_ADMIN", "ADMIN");
 const verifier = adminRoles("SUPER_ADMIN", "ADMIN", "PAYMENT_VERIFIER");
 const examiner = adminRoles("SUPER_ADMIN", "ADMIN", "EXAM_COORDINATOR");
+const adminStudentPhotoUpload = memoryUpload("photo", 5, [
+  "image/jpeg",
+  "image/png",
+]);
 const cookieOpts = {
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
@@ -457,6 +467,59 @@ r.get("/registrations/:id/history", async (req, res) => {
   res.json(detail);
 });
 
+// Admin Registration Photo Fetch (any status)
+r.get("/registrations/:id/photo", async (req, res) => {
+  const student = await Registration.findById(req.params.id);
+  if (!student?.photo?.publicId) {
+    return res.status(404).json({ error: "Student photo is unavailable." });
+  }
+  const buffer = await studentPhoto(student);
+  if (!buffer) {
+    return res.status(404).json({ error: "Student photo is unavailable." });
+  }
+  res
+    .set("Cache-Control", "private, no-store")
+    .set("Content-Type", student.photo.contentType)
+    .send(buffer);
+});
+
+// Admin Registration Photo Update / Replace
+r.post(
+  "/registrations/:id/photo",
+  writable,
+  adminStudentPhotoUpload,
+  async (req, res) => {
+    const reg = await Registration.findById(req.params.id);
+    if (!reg) {
+      return res.status(404).json({ error: "Registration not found." });
+    }
+    const metadata = await validateUpload(req.file, "photos");
+    const photo = await uploadMedia(req.file.buffer, metadata);
+    const prior = reg.photo;
+
+    reg.photo = photo;
+    reg.photoPath = "";
+    await reg.save();
+    await deleteMedia(prior);
+
+    await Audit.create({
+      actor: req.admin?.email || String(req.admin._id),
+      action: "REGISTRATION_PHOTO_UPDATED",
+      registrationId: reg._id,
+      details: {
+        applicationRef: reg.applicationRef,
+        studentName: reg.studentName,
+      },
+    });
+
+    res.json({
+      success: true,
+      message: "Student profile photo updated successfully.",
+      registration: safeRegistration(reg),
+    });
+  }
+);
+
 // Admin Registration Update
 r.patch("/registrations/:id", writable, async (req, res) => {
   const reg = await Registration.findById(req.params.id);
@@ -501,6 +564,13 @@ r.patch("/registrations/:id", writable, async (req, res) => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(dob))
       return res.status(400).json({ error: "Date of birth must be YYYY-MM-DD." });
     reg.dob = dob;
+  }
+  if (body.gender !== undefined) {
+    const g = String(body.gender).trim().toUpperCase();
+    if (!["MALE", "FEMALE", "OTHER"].includes(g)) {
+      return res.status(400).json({ error: "Gender must be MALE, FEMALE, or OTHER." });
+    }
+    reg.gender = g;
   }
   if (body.guardianName !== undefined) {
     reg.guardianName = String(body.guardianName).trim().toUpperCase();
@@ -566,6 +636,7 @@ r.patch("/registrations/:id", writable, async (req, res) => {
       reg.applicationStatus = "approved";
       reg.paymentStatus = "verified";
       reg.approvedAt = reg.approvedAt || new Date();
+      if (!reg.admitToken) reg.admitToken = randomToken();
     } else if (newStatus === "PAYMENT_UNDER_VERIFICATION") {
       reg.applicationStatus = "submitted";
       reg.paymentStatus = "under_review";

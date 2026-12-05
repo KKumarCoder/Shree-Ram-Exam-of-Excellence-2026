@@ -896,7 +896,10 @@ export function Admin() {
         selectedStudentDetail={selectedStudentDetail}
         onClose={() => setSelectedStudentDetail(null)}
         canPay={canPay}
-        onRefresh={() => setRecordsRefresh((r) => r + 1)}
+        onRefresh={(id) => {
+          if (id) viewStudentDetail(id);
+          setRecordsRefresh((r) => r + 1);
+        }}
       />
     </AdminLayout>
   );
