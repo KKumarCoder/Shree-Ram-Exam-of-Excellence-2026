@@ -15,7 +15,10 @@ import {
   paymentStatuses,
 } from "../services/adminRecords.js";
 import { generateStudentIdentityHash } from "../utils/identity.js";
-import { exportAdminRecords } from "../services/adminExport.js";
+import {
+  exportAdminRecords,
+  exportAdmitCardRoster,
+} from "../services/adminExport.js";
 import { portalSchema } from "../utils/portalContent.js";
 import express from "express";
 import { withOtpLock } from "../services/otpSecurity.js";
@@ -140,6 +143,7 @@ r.get("/payments", async (req, res) => {
   res.json(await listPayments(recordFilters(req.query, true)));
 });
 r.get("/records/:kind/export.:format", exportAdminRecords);
+r.get("/admit-cards/export.:format", examiner, exportAdmitCardRoster);
 
 r.get("/payments/:id/receipt", verifier, async (req, res) => {
   const p = await Payment.findById(req.params.id);

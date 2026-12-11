@@ -9,6 +9,7 @@ import {
   Loader2,
   RefreshCcw,
   FileText,
+  FileSpreadsheet,
 } from "lucide-react";
 import { api, downloadBlob } from "../api.js";
 import { notify } from "../notifications.js";
@@ -22,6 +23,33 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
   const [search, setSearch] = useState("");
   const [school, setSchool] = useState("");
   const [downloading, setDownloading] = useState({});
+  const [exporting, setExporting] = useState("");
+
+  const handleExport = async (format) => {
+    if (exporting) return;
+    setExporting(format);
+    try {
+      const r = await api.get(`/admin/admit-cards/export.${format}`, {
+        params: {
+          school: school || undefined,
+          search: search.trim() || undefined,
+        },
+        responseType: "blob",
+        timeout: 60000,
+      });
+      const suffix = school ? `-${school.toLowerCase()}` : "";
+      downloadBlob(r.data, `shree-admit-cards${suffix}.${format}`);
+      notify.success(
+        format === "xlsx"
+          ? "Admit card Excel downloaded"
+          : "Admit card PDF downloaded"
+      );
+    } catch (e) {
+      notify.error(e.message || `Failed to export ${format.toUpperCase()}`);
+    } finally {
+      setExporting("");
+    }
+  };
 
   const fetchEligibleStudents = async (targetPage = page, targetSchool = school, targetSearch = search) => {
     setLoading(true);
@@ -77,15 +105,45 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
           </p>
         </div>
 
-        <button
-          type="button"
-          className="erp-btn-soft"
-          onClick={fetchEligibleStudents}
-          disabled={loading}
-        >
-          <RefreshCcw size={15} className={loading ? "admin-spin" : ""} />
-          <span>Refresh</span>
-        </button>
+        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
+          <button
+            type="button"
+            className="erp-btn-soft"
+            onClick={() => handleExport("xlsx")}
+            disabled={loading || !!exporting}
+            title="Export confirmed admit card roster to Excel"
+          >
+            {exporting === "xlsx" ? (
+              <Loader2 size={15} className="admin-spin" />
+            ) : (
+              <FileSpreadsheet size={15} />
+            )}
+            <span>Export Excel</span>
+          </button>
+          <button
+            type="button"
+            className="erp-btn-soft"
+            onClick={() => handleExport("pdf")}
+            disabled={loading || !!exporting}
+            title="Export confirmed admit card roster to PDF"
+          >
+            {exporting === "pdf" ? (
+              <Loader2 size={15} className="admin-spin" />
+            ) : (
+              <FileText size={15} />
+            )}
+            <span>Export PDF</span>
+          </button>
+          <button
+            type="button"
+            className="erp-btn-soft"
+            onClick={() => fetchEligibleStudents(page, school, search)}
+            disabled={loading}
+          >
+            <RefreshCcw size={15} className={loading ? "admin-spin" : ""} />
+            <span>Refresh</span>
+          </button>
+        </div>
       </div>
 
       {/* 4 Cards Overview */}

@@ -77,3 +77,69 @@ export async function exportAdminRecords(req, res) {
   res.set('Cache-Control', 'private, no-store').attachment(`shree-${kind}.${format}`)
     .type(format === 'xlsx' ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : format === 'pdf' ? 'application/pdf' : 'text/csv').send(body);
 }
+
+export function admitCardExportData(records = []) {
+  const columns = [
+    'fullName',
+    'Registation No',
+    'className',
+    'RollNo',
+    'MobileNumber',
+    'DateOfBirth',
+  ];
+  const rows = records.map((r) => [
+    r.studentName || '',
+    r.registrationNumber || r.applicationRef || '',
+    r.studentClass === '11' && r.course
+      ? `${r.studentClass} (${r.course})`
+      : (r.studentClass || ''),
+    r.seat || r.registrationNumber || '',
+    r.guardianPhone || '',
+    r.dob || '',
+  ]);
+  return { columns, rows };
+}
+
+export async function exportAdmitCardRoster(req, res) {
+  const format = String(req.params.format || '').toLowerCase();
+  if (!['xlsx', 'pdf', 'csv'].includes(format)) {
+    return res.status(400).json({ error: 'Choose Excel (xlsx), PDF, or CSV format.' });
+  }
+  const filters = recordFilters({ ...req.query, status: 'CONFIRMED' }, false);
+  const records = await Registration.find(registrationQuery(filters))
+    .sort({ createdAt: -1, _id: -1 })
+    .limit(10001)
+    .lean();
+  if (records.length > 10000) {
+    return res.status(422).json({ error: 'This export exceeds 10,000 records. Narrow filters and try again.' });
+  }
+  const { columns, rows } = admitCardExportData(records);
+  const summary = [
+    'Confirmed Admit Cards',
+    filters.school ? `School: ${filters.school}` : 'All Schools',
+    filters.studentClass ? `Class ${filters.studentClass}` : 'All Classes',
+    filters.search ? `Search: ${String(req.query.search).slice(0, 100)}` : '',
+  ]
+    .filter(Boolean)
+    .join(' | ');
+
+  const body =
+    format === 'xlsx'
+      ? await excelReport(columns, rows, 'Admit Card Roster')
+      : format === 'pdf'
+        ? await pdfReport(columns, rows, 'Shree Olympiad 2027 - Admit Card Roster', summary)
+        : '\uFEFF' + [columns, ...rows].map((row) => row.map(safeCsv).join(',')).join('\r\n');
+
+  const suffix = filters.school ? `-${filters.school.toLowerCase()}` : '';
+  res
+    .set('Cache-Control', 'private, no-store')
+    .attachment(`shree-admit-cards${suffix}.${format}`)
+    .type(
+      format === 'xlsx'
+        ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        : format === 'pdf'
+          ? 'application/pdf'
+          : 'text/csv'
+    )
+    .send(body);
+}

@@ -5,6 +5,7 @@ import {
   registrationQuery,
   buildSchoolCondition,
 } from "../src/services/adminRecords.js";
+import { admitCardExportData } from "../src/services/adminExport.js";
 
 test("recordFilters accepts valid school filter options and rejects invalid ones", () => {
   for (const s of ["SRPS", "SHREE_RAM_PUBLIC_SCHOOL", "SRPS_ALL", "OTHER"]) {
@@ -44,4 +45,54 @@ test("registrationQuery combines status, school, and search cleanly with $and", 
   const q = registrationQuery(filters);
   assert.ok(Array.isArray(q.$and));
   assert.equal(q.$and.length, 3);
+});
+
+test("admitCardExportData outputs exact required and optional headers and row mapping", () => {
+  const { columns, rows } = admitCardExportData([
+    {
+      studentName: "ROHIT",
+      registrationNumber: "SHREE27-1296",
+      applicationRef: "APP-B79D15B021",
+      studentClass: "11",
+      course: "ARTS",
+      seat: "",
+      guardianPhone: "9991569316",
+      dob: "2007-06-27",
+    },
+    {
+      studentName: "VANSH",
+      registrationNumber: "SHREE27-1294",
+      applicationRef: "APP-2542460DE5",
+      studentClass: "6",
+      course: "",
+      seat: "R1-05",
+      guardianPhone: "8059012870",
+      dob: "2016-02-16",
+    },
+  ]);
+
+  assert.deepEqual(columns, [
+    "fullName",
+    "Registation No",
+    "className",
+    "RollNo",
+    "MobileNumber",
+    "DateOfBirth",
+  ]);
+  assert.deepEqual(rows[0], [
+    "ROHIT",
+    "SHREE27-1296",
+    "11 (ARTS)",
+    "SHREE27-1296",
+    "9991569316",
+    "2007-06-27",
+  ]);
+  assert.deepEqual(rows[1], [
+    "VANSH",
+    "SHREE27-1294",
+    "6",
+    "R1-05",
+    "8059012870",
+    "2016-02-16",
+  ]);
 });
