@@ -101,7 +101,7 @@ export function Register({ settings, loading, settingsError, reloadSettings }) {
     try {
       localStorage.removeItem("shree_reg_lang_v2");
       localStorage.setItem("shree_reg_lang_v2", "en");
-    } catch {}
+    } catch { }
   }, []);
 
   const [form, setForm] = useState(initialForm);
@@ -1107,10 +1107,10 @@ export function Register({ settings, loading, settingsError, reloadSettings }) {
                 )}
               </div>
 
-              {/* Class */}
+              {/* Current Class */}
               <div className="shree-field">
                 <label htmlFor="studentClass" className="shree-label">
-                  Class <span className="req">*</span>
+                  Current Class <span className="req">*</span>
                 </label>
                 <select
                   id="studentClass"
@@ -1131,7 +1131,7 @@ export function Register({ settings, loading, settingsError, reloadSettings }) {
                   }}
                   onBlur={(e) => handleBlurField("studentClass", e.target.value)}
                 >
-                  <option value="">Select Class</option>
+                  <option value="">Select Current Class</option>
                   {[2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((cls) => (
                     <option key={cls} value={String(cls)}>
                       {`Class ${cls}`}
@@ -1241,10 +1241,10 @@ export function Register({ settings, loading, settingsError, reloadSettings }) {
                         {photo
                           ? photo.name
                           : registration?.photoUploaded
-                          ? "Photo uploaded ✓"
-                          : "Upload or click photo"}
+                            ? "Photo uploaded ✓"
+                            : "Upload or click photo"}
                       </span>
-                      <span className="shree-photo-hint">JPG / PNG · Camera or Gallery</span>
+                      <span className="shree-photo-hint">Gallery</span>
                     </div>
                     <span className="shree-photo-btn">
                       {photo || registration?.photoUploaded ? "Change" : "Browse"}
@@ -1253,8 +1253,8 @@ export function Register({ settings, loading, settingsError, reloadSettings }) {
                   <button
                     type="button"
                     className="shree-photo-camera-btn"
-                    title="Open Camera to Click Photo"
-                    aria-label="Open Camera to Click Student Photo"
+                    title="Click Photo"
+                    aria-label="Student Photo"
                     onClick={() => setCameraOpen(true)}
                   >
                     <Camera size={17} />
@@ -1347,8 +1347,8 @@ export function Register({ settings, loading, settingsError, reloadSettings }) {
                         {otpSending
                           ? "Sending..."
                           : otpCooldown > 0
-                          ? `Resend (${otpCooldown}s)`
-                          : "Send OTP"}
+                            ? `Resend (${otpCooldown}s)`
+                            : "Send OTP"}
                       </button>
                     </div>
                   ) : (
@@ -1691,7 +1691,7 @@ export function Register({ settings, loading, settingsError, reloadSettings }) {
                   {`Class ${registration?.studentClass}${registration?.studentClass === "11" && registration?.course
                     ? ` (${registration.course})`
                     : ""
-                  }`}
+                    }`}
                 </span>
               </div>
               <div className="gov-confirm-row">
