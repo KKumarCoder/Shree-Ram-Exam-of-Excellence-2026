@@ -158,7 +158,18 @@ export async function applicationReceiptPdf(res, student, payment) {
     align: "center",
   });
   icon("pin", 304, 223, 27);
-  text("Kanhra-Badhra, Charkhi Dadri, Haryana 127310", 342, 230, 393, 18);
+  {
+    const receiptAddr = "KANHRA–BADHRA (CHARKHI-DADRI), HARYANA – 127312";
+    let addrSize = 18;
+    doc.font("Helvetica").fontSize(addrSize);
+    while (doc.widthOfString(receiptAddr) > 388 && addrSize > 10) {
+      addrSize -= 0.5;
+      doc.fontSize(addrSize);
+    }
+    text(receiptAddr, 340, 230 + (18 - addrSize) * 0.45, 392, addrSize, false, navy, {
+      lineBreak: false,
+    });
+  }
   line(737, 221, 737, 254);
   icon("phone", 764, 224, 25);
   text("01252299999 , 8199991081-84", 800, 230, 279, 18);
