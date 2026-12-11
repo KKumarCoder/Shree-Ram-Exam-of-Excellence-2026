@@ -134,11 +134,11 @@ export async function buildAdmitCardDoc(student, settings) {
     align: "center",
   });
   text(
-    "Kanhra-Badhra Road, Charkhi Dadri, Haryana 127306",
+    "KANHRA–BADHRA (CHARKHI-DADRI), HARYANA – 127312",
     317,
-    195,
+    196,
     793,
-    24,
+    22,
     false,
     "#ffffff",
     { align: "center" },
