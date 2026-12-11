@@ -144,7 +144,7 @@ export async function buildAdmitCardDoc(student, settings) {
     { align: "center" },
   );
   box(399, 225, 628, 40, gold, 22);
-  text("SHREE 2027 OLYMPIAD", 409, 232, 608, 30, true, navy, {
+  text("Shree Ram Exam of Excellence 2027", 409, 232, 608, 30, true, navy, {
     align: "center",
   });
   line(1236, 121, 1236, 229, gold, 2);
