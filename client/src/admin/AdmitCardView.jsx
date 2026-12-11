@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { api, downloadBlob } from "../api.js";
 import { notify } from "../notifications.js";
+import { supportedClasses } from "../portalData.js";
 
 export function AdmitCardView({ canExam, onPdfDownload, stats }) {
   const [items, setItems] = useState([]);
@@ -22,6 +23,7 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [school, setSchool] = useState("");
+  const [studentClass, setStudentClass] = useState("");
   const [downloading, setDownloading] = useState({});
   const [exporting, setExporting] = useState("");
 
@@ -32,12 +34,17 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
       const r = await api.get(`/admin/admit-cards/export.${format}`, {
         params: {
           school: school || undefined,
+          studentClass: studentClass || undefined,
           search: search.trim() || undefined,
         },
         responseType: "blob",
         timeout: 60000,
       });
-      const suffix = school ? `-${school.toLowerCase()}` : "";
+      const parts = [
+        school ? school.toLowerCase() : "",
+        studentClass ? `class-${studentClass}` : "",
+      ].filter(Boolean);
+      const suffix = parts.length ? `-${parts.join("-")}` : "";
       downloadBlob(r.data, `shree-admit-cards${suffix}.${format}`);
       notify.success(
         format === "xlsx"
@@ -51,7 +58,12 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
     }
   };
 
-  const fetchEligibleStudents = async (targetPage = page, targetSchool = school, targetSearch = search) => {
+  const fetchEligibleStudents = async (
+    targetPage = page,
+    targetSchool = school,
+    targetClass = studentClass,
+    targetSearch = search
+  ) => {
     setLoading(true);
     try {
       const { data } = await api.get("/admin/registrations", {
@@ -59,6 +71,7 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
           status: "CONFIRMED",
           search: targetSearch || undefined,
           school: targetSchool || undefined,
+          studentClass: targetClass || undefined,
           page: targetPage,
           limit: 25,
         },
@@ -74,8 +87,8 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
   };
 
   useEffect(() => {
-    fetchEligibleStudents(page, school, search);
-  }, [page, school]);
+    fetchEligibleStudents(page, school, studentClass, search);
+  }, [page, school, studentClass]);
 
   const handleDownload = async (id, regNumber) => {
     setDownloading((prev) => ({ ...prev, [id]: true }));
@@ -137,7 +150,7 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
           <button
             type="button"
             className="erp-btn-soft"
-            onClick={() => fetchEligibleStudents(page, school, search)}
+            onClick={() => fetchEligibleStudents(page, school, studentClass, search)}
             disabled={loading}
           >
             <RefreshCcw size={15} className={loading ? "admin-spin" : ""} />
@@ -216,7 +229,7 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
             onSubmit={(e) => {
               e.preventDefault();
               if (page !== 1) setPage(1);
-              else fetchEligibleStudents(1, school, search);
+              else fetchEligibleStudents(1, school, studentClass, search);
             }}
             style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}
           >
@@ -244,6 +257,29 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
               <option value="SRPS_ALL">SRPS + Shree Ram (Combined)</option>
               <option value="OTHER">Other Schools</option>
             </select>
+            <select
+              aria-label="Filter by class"
+              value={studentClass}
+              onChange={(e) => {
+                setStudentClass(e.target.value);
+                setPage(1);
+              }}
+              style={{
+                padding: "8px 12px",
+                border: "1px solid var(--erp-border)",
+                borderRadius: "var(--erp-radius-button)",
+                fontSize: "0.84rem",
+                background: "var(--erp-surface, #fff)",
+                color: "var(--erp-text, inherit)",
+              }}
+            >
+              <option value="">All Classes</option>
+              {supportedClasses.map((cls) => (
+                <option key={cls} value={cls}>
+                  Class {cls}
+                </option>
+              ))}
+            </select>
             <input
               type="text"
               value={search}
@@ -259,16 +295,18 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
             <button type="submit" className="erp-btn-cta" style={{ padding: "8px 14px" }}>
               <Search size={15} />
             </button>
-            {(school || search) && (
+            {(school || studentClass || search) && (
               <button
                 type="button"
                 className="erp-btn-soft"
                 onClick={() => {
+                  const alreadyClear = page === 1 && !school && !studentClass;
                   setSchool("");
+                  setStudentClass("");
                   setSearch("");
                   setPage(1);
-                  if (page === 1 && school === "") {
-                    fetchEligibleStudents(1, "", "");
+                  if (alreadyClear) {
+                    fetchEligibleStudents(1, "", "", "");
                   }
                 }}
               >
