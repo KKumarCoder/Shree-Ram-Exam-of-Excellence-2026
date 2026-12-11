@@ -278,7 +278,7 @@ export async function buildAdmitCardDoc(student, settings) {
   const rows = [
     ["Subject / Exam", "SHREE 2027 OLYMPIAD"],
     ["Exam Date", settings.examDate || "To be announced"],
-    ["Reporting Time", settings.reportingTime || "To be announced"],
+    ["Reporting Time", settings.reportingTime || "09:00 AM"],
     ["Exam Time", settings.examTime || "To be announced"],
     ["Venue", settings.venue || "Shree Ram Public School"],
   ];
