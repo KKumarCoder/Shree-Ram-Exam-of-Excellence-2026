@@ -15,6 +15,36 @@ export const registrationStatuses = [
   "CANCELLED",
 ];
 export const paymentStatuses = ["UNDER_REVIEW", "PAID", "REJECTED"];
+export const schoolFilters = [
+  "SRPS",
+  "SHREE_RAM_PUBLIC_SCHOOL",
+  "SRPS_ALL",
+  "OTHER",
+];
+const SRPS_SHORT_REGEX = /\bS\.?\s*R\.?\s*P\.?\s*S\.?\b/i;
+const SRPS_FULL_REGEX = /SHR(?:EE|I)\s+RAM(?:\s+PUBLIC)?\s+SCHOOL/i;
+
+export function buildSchoolCondition(school, field = "currentSchool") {
+  if (!school) return null;
+  if (school === "SRPS") {
+    return { [field]: SRPS_SHORT_REGEX };
+  }
+  if (school === "SHREE_RAM_PUBLIC_SCHOOL") {
+    return { [field]: SRPS_FULL_REGEX };
+  }
+  if (school === "SRPS_ALL") {
+    return {
+      $or: [{ [field]: SRPS_SHORT_REGEX }, { [field]: SRPS_FULL_REGEX }],
+    };
+  }
+  if (school === "OTHER") {
+    return {
+      $nor: [{ [field]: SRPS_SHORT_REGEX }, { [field]: SRPS_FULL_REGEX }],
+    };
+  }
+  return null;
+}
+
 const invalid = (message) => Object.assign(new Error(message), { status: 400 });
 export function recordFilters(query, payments = false) {
   const status = String(query.status || "");
@@ -29,6 +59,9 @@ export function recordFilters(query, payments = false) {
   const course = String(query.course || "").trim().toUpperCase();
   if (course && !["PCM", "PCB", "ARTS", "COMMERCE"].includes(course))
     throw invalid("Choose a valid course/stream.");
+  const school = String(query.school || "").trim().toUpperCase();
+  if (school && !schoolFilters.includes(school))
+    throw invalid("Choose a valid school filter.");
   const mode = String(query.mode || "").trim().toLowerCase();
   if (mode && !["manual", "razorpay"].includes(mode))
     throw invalid("Choose a valid payment mode.");
@@ -62,6 +95,7 @@ export function recordFilters(query, payments = false) {
     status,
     studentClass,
     course,
+    school,
     mode,
     date,
     page,
@@ -73,56 +107,73 @@ export function recordFilters(query, payments = false) {
   };
 }
 export function registrationQuery(filters) {
-  const { status, studentClass, course, date, search } = filters;
+  const { status, studentClass, course, school, date, search } = filters;
   const q = {};
+  const andClauses = [];
   if (status) {
     if (status === "DRAFT") {
-      q.$or = [{ status: "DRAFT" }, { applicationStatus: "draft" }];
+      andClauses.push({ $or: [{ status: "DRAFT" }, { applicationStatus: "draft" }] });
     } else if (
       status === "AWAITING_PAYMENT" ||
       status === "OTP_VERIFIED" ||
       status === "PAYMENT_PENDING"
     ) {
-      q.$or = [
-        { status: { $in: ["OTP_VERIFIED", "PAYMENT_PENDING"] } },
-        { applicationStatus: "awaiting_payment_proof" },
-      ];
+      andClauses.push({
+        $or: [
+          { status: { $in: ["OTP_VERIFIED", "PAYMENT_PENDING"] } },
+          { applicationStatus: "awaiting_payment_proof" },
+        ],
+      });
     } else if (status === "PAYMENT_SUBMITTED") {
-      q.$or = [
-        { status: "PAYMENT_UNDER_VERIFICATION" },
-        { applicationStatus: "submitted" },
-      ];
+      andClauses.push({
+        $or: [
+          { status: "PAYMENT_UNDER_VERIFICATION" },
+          { applicationStatus: "submitted" },
+        ],
+      });
     } else if (
       status === "PAYMENT_UNDER_VERIFICATION" ||
       status === "UNDER_REVIEW"
     ) {
-      q.$or = [
-        { status: "PAYMENT_UNDER_VERIFICATION" },
-        { paymentStatus: "under_review" },
-      ];
+      andClauses.push({
+        $or: [
+          { status: "PAYMENT_UNDER_VERIFICATION" },
+          { paymentStatus: "under_review" },
+        ],
+      });
     } else if (status === "CONFIRMED" || status === "APPROVED") {
-      q.$or = [{ status: "CONFIRMED" }, { applicationStatus: "approved" }];
+      andClauses.push({
+        $or: [{ status: "CONFIRMED" }, { applicationStatus: "approved" }],
+      });
     } else if (status === "CANCELLED") {
-      q.$or = [{ status: "CANCELLED" }, { applicationStatus: "superseded" }];
+      andClauses.push({
+        $or: [{ status: "CANCELLED" }, { applicationStatus: "superseded" }],
+      });
     } else {
       q.status = status;
     }
   }
   if (studentClass) q.studentClass = studentClass;
   if (course) q.course = course;
+  const schoolCond = buildSchoolCondition(school, "currentSchool");
+  if (schoolCond) andClauses.push(schoolCond);
   if (Object.keys(date).length) q.createdAt = date;
-  if (search)
-    q.$or = [
-      "studentName",
-      "applicationRef",
-      "registrationNumber",
-      "guardianPhone",
-      "email",
-    ].map((field) => ({ [field]: { $regex: search, $options: "i" } }));
+  if (search) {
+    andClauses.push({
+      $or: [
+        "studentName",
+        "applicationRef",
+        "registrationNumber",
+        "guardianPhone",
+        "email",
+      ].map((field) => ({ [field]: { $regex: search, $options: "i" } })),
+    });
+  }
+  if (andClauses.length) q.$and = andClauses;
   return q;
 }
 export function paymentPipeline(filters) {
-  const { status, date, search, studentClass, mode } = filters;
+  const { status, date, search, studentClass, school, mode } = filters;
   const q = { status: status || { $in: paymentStatuses } };
   if (mode && ["manual", "razorpay"].includes(mode)) {
     q.mode = mode;
@@ -143,6 +194,8 @@ export function paymentPipeline(filters) {
   ];
   if (studentClass)
     pipeline.push({ $match: { "student.studentClass": studentClass } });
+  const schoolCond = buildSchoolCondition(school, "student.currentSchool");
+  if (schoolCond) pipeline.push({ $match: schoolCond });
   if (search)
     pipeline.push({
       $match: {

@@ -70,7 +70,7 @@ export async function exportAdminRecords(req, res) {
   if (records.length > 10000) return res.status(422).json({ error: 'This export exceeds 10,000 records. Narrow the date or status filters and try again.' });
   const { columns, rows } = reportData(records, payments);
   const title = payments ? 'Payment review' : 'Student registrations';
-  const summary = [filters.status || 'All statuses', filters.studentClass ? `Class ${filters.studentClass}` : 'All classes', `${req.query.from || 'Start'} to ${req.query.to || 'Today'} (IST)`, req.query.search ? `Search: ${String(req.query.search).slice(0, 100)}` : ''].filter(Boolean).join(' | ');
+  const summary = [filters.status || 'All statuses', filters.studentClass ? `Class ${filters.studentClass}` : 'All classes', filters.school ? `School: ${filters.school}` : '', `${req.query.from || 'Start'} to ${req.query.to || 'Today'} (IST)`, req.query.search ? `Search: ${String(req.query.search).slice(0, 100)}` : ''].filter(Boolean).join(' | ');
   const body = format === 'xlsx' ? await excelReport(columns, rows, title)
     : format === 'pdf' ? await pdfReport(columns, rows, title, summary)
     : '\uFEFF' + [columns, ...rows].map(row => row.map(safeCsv).join(',')).join('\r\n');

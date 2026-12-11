@@ -64,6 +64,7 @@ const initialFilters = {
   status: "",
   studentClass: "",
   course: "",
+  school: "",
   from: "",
   to: "",
   limit: 5,
@@ -618,6 +619,22 @@ export function AdminRecords({
             </select>
           </label>
         )}
+        <label>
+          <span>School</span>
+          <select
+            aria-label="Filter by school"
+            value={filters.school}
+            onChange={(e) => change("school", e.target.value)}
+          >
+            <option value="">All Schools</option>
+            <option value="SRPS">SRPS</option>
+            <option value="SHREE_RAM_PUBLIC_SCHOOL">
+              Shree Ram Public School
+            </option>
+            <option value="SRPS_ALL">SRPS + Shree Ram (Combined)</option>
+            <option value="OTHER">Other Schools</option>
+          </select>
+        </label>
         <label>
           <span>From date (IST)</span>
           <input

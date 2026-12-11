@@ -17,18 +17,27 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
   const [items, setItems] = useState([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [school, setSchool] = useState("");
   const [downloading, setDownloading] = useState({});
 
-  const fetchEligibleStudents = async () => {
+  const fetchEligibleStudents = async (targetPage = page, targetSchool = school, targetSearch = search) => {
     setLoading(true);
     try {
       const { data } = await api.get("/admin/registrations", {
-        params: { status: "CONFIRMED", search, page, limit: 12 },
+        params: {
+          status: "CONFIRMED",
+          search: targetSearch || undefined,
+          school: targetSchool || undefined,
+          page: targetPage,
+          limit: 25,
+        },
       });
       setItems(data.items || []);
       setTotal(data.total || 0);
+      setPages(Math.max(1, data.pages || 1));
     } catch (e) {
       notify.error(e.message || "Failed to load eligible candidates");
     } finally {
@@ -37,8 +46,8 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
   };
 
   useEffect(() => {
-    fetchEligibleStudents();
-  }, [page]);
+    fetchEligibleStudents(page, school, search);
+  }, [page, school]);
 
   const handleDownload = async (id, regNumber) => {
     setDownloading((prev) => ({ ...prev, [id]: true }));
@@ -148,33 +157,70 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              fetchEligibleStudents();
+              if (page !== 1) setPage(1);
+              else fetchEligibleStudents(1, school, search);
             }}
-            style={{ display: "flex", gap: "8px", flexWrap: "wrap", width: "min(100%, 340px)" }}
+            style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}
           >
+            <select
+              aria-label="Filter by school"
+              value={school}
+              onChange={(e) => {
+                setSchool(e.target.value);
+                setPage(1);
+              }}
+              style={{
+                padding: "8px 12px",
+                border: "1px solid var(--erp-border)",
+                borderRadius: "var(--erp-radius-button)",
+                fontSize: "0.84rem",
+                background: "var(--erp-surface, #fff)",
+                color: "var(--erp-text, inherit)",
+              }}
+            >
+              <option value="">All Schools</option>
+              <option value="SRPS">SRPS</option>
+              <option value="SHREE_RAM_PUBLIC_SCHOOL">
+                Shree Ram Public School
+              </option>
+              <option value="SRPS_ALL">SRPS + Shree Ram (Combined)</option>
+              <option value="OTHER">Other Schools</option>
+            </select>
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Filter student or roll number..."
               style={{
-                flex: 1,
-                minWidth: "160px",
                 padding: "8px 14px",
                 border: "1px solid var(--erp-border)",
                 borderRadius: "var(--erp-radius-button)",
-                background: "var(--erp-surface-soft)",
-                color: "var(--erp-text-primary)",
                 fontSize: "0.84rem",
               }}
             />
-            <button type="submit" className="erp-btn-cta" style={{ padding: "8px 14px" }} aria-label="Search">
+            <button type="submit" className="erp-btn-cta" style={{ padding: "8px 14px" }}>
               <Search size={15} />
             </button>
+            {(school || search) && (
+              <button
+                type="button"
+                className="erp-btn-soft"
+                onClick={() => {
+                  setSchool("");
+                  setSearch("");
+                  setPage(1);
+                  if (page === 1 && school === "") {
+                    fetchEligibleStudents(1, "", "");
+                  }
+                }}
+              >
+                Reset
+              </button>
+            )}
           </form>
         </div>
 
-        <div className="erp-table-container resp-desktop-only">
+        <div className="erp-table-container">
           <table className="erp-table">
             <thead>
               <tr>
@@ -221,9 +267,9 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
                             fontWeight: 800,
                             padding: "1px 6px",
                             borderRadius: "4px",
-                            background: "var(--info-bg, #E0F2FE)",
-                            color: "var(--info-fg, #0369A1)",
-                            border: "1px solid var(--info-border, #BAE6FD)",
+                            background: "#E0F2FE",
+                            color: "#0369A1",
+                            border: "1px solid #BAE6FD",
                             marginTop: "2px",
                           }}
                         >
@@ -269,65 +315,39 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
           </table>
         </div>
 
-        <div className="resp-mobile-only">
-          {loading ? (
-            <div style={{ textAlign: "center", padding: "24px" }}>
-              <Loader2 size={20} className="admin-spin" />
-            </div>
-          ) : items.length === 0 ? (
-            <p style={{ textAlign: "center", padding: "24px", color: "var(--erp-text-muted)" }}>
-              No confirmed candidates found matching query.
-            </p>
-          ) : (
-            <div className="resp-card-list">
-              {items.map((student) => (
-                <article key={student.id} className="resp-record-card">
-                  <div className="resp-record-card-head">
-                    <div>
-                      <h4 className="resp-record-card-title">{student.studentName}</h4>
-                      <span className="resp-record-card-sub">{student.currentSchool || "Verified candidate"}</span>
-                    </div>
-                    <span className="erp-badge-pill verified">
-                      {student.registrationNumber || "CONFIRMED"}
-                    </span>
-                  </div>
-                  <div className="resp-record-card-meta">
-                    <div className="resp-record-meta-item">
-                      <span>Class</span>
-                      <strong>
-                        Class {student.studentClass}
-                        {student.studentClass === "11" && student.course ? ` (${student.course})` : ""}
-                      </strong>
-                    </div>
-                    <div className="resp-record-meta-item">
-                      <span>App Ref</span>
-                      <strong>{student.applicationRef}</strong>
-                    </div>
-                    <div className="resp-record-meta-item">
-                      <span>Guardian Phone</span>
-                      <strong>{student.guardianPhone}</strong>
-                    </div>
-                  </div>
-                  {canExam && (
-                    <div className="resp-record-card-actions">
-                      <button
-                        type="button"
-                        className="erp-btn-cta"
-                        disabled={downloading[student.id]}
-                        onClick={() => handleDownload(student.id, student.registrationNumber)}
-                        style={{ flex: 1, justifyContent: "center", minHeight: "42px" }}
-                      >
-                        {downloading[student.id] ? (
-                          <Loader2 size={14} className="admin-spin" />
-                        ) : (
-                          <Download size={14} />
-                        )}
-                        <span>Download Admit Card PDF</span>
-                      </button>
-                    </div>
-                  )}
-                </article>
-              ))}
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: "10px",
+            marginTop: "14px",
+            fontSize: "0.84rem",
+            color: "var(--erp-text-muted)",
+          }}
+        >
+          <span>
+            Showing {items.length} of {total} confirmed candidate(s) · Page {page} of {pages}
+          </span>
+          {pages > 1 && (
+            <div style={{ display: "flex", gap: "8px" }}>
+              <button
+                type="button"
+                className="erp-btn-soft"
+                disabled={page <= 1 || loading}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                Prev
+              </button>
+              <button
+                type="button"
+                className="erp-btn-soft"
+                disabled={page >= pages || loading}
+                onClick={() => setPage((p) => Math.min(pages, p + 1))}
+              >
+                Next
+              </button>
             </div>
           )}
         </div>
