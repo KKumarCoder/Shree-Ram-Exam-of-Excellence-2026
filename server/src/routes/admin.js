@@ -53,7 +53,10 @@ import {
 } from "../services/reminderScheduler.js";
 import { generateCertificatePdfStream } from "../services/certificatePdf.js";
 import { sendCertificateEmail } from "../services/certificateEmail.js";
-import { sendCertificateWhatsApp } from "../services/apitxt/index.js";
+import {
+  sendCertificateWhatsApp,
+  sendAdmitCardWhatsApp,
+} from "../services/apitxt/index.js";
 import { processEligibleCertificates } from "../services/certificateWorker.js";
 import adminWhatsAppRoutes from "./adminWhatsApp.js";
 import adminExpoRoutes from "./adminExpo.js";
@@ -844,6 +847,55 @@ r.get("/admit-card/:id", examiner, async (req, res) => {
       .status(403)
       .json({ error: "Only approved registrations with verified payments have admit cards." });
   await admitPdf(res, student, await publicSettings());
+});
+r.post("/admit-cards/:id/send-whatsapp", examiner, async (req, res) => {
+  const student = await Registration.findById(req.params.id);
+  if (!student) return res.status(404).json({ error: "Registration not found." });
+  const eligible =
+    student.status === "CONFIRMED" &&
+    (student.applicationStatus ? student.applicationStatus === "approved" : true) &&
+    (student.paymentStatus ? student.paymentStatus === "verified" : true);
+  if (!eligible) {
+    return res
+      .status(403)
+      .json({ error: "Only approved registrations with verified payments have admit cards." });
+  }
+  if (!student.guardianPhone) {
+    return res.status(400).json({ error: "Guardian phone number is missing for this candidate." });
+  }
+  if (!student.admitToken) {
+    student.admitToken = randomToken();
+    await student.save();
+  }
+
+  // Clear cached Cloudinary URL so manual WhatsApp send always regenerates and uploads the latest Admit Card PDF.
+  student.admitCardPdfUrl = "";
+
+  const settings = await publicSettings();
+  const result = await sendAdmitCardWhatsApp(student, settings);
+
+  await Audit.create({
+    actor: String(req.admin._id),
+    action: "WHATSAPP_ADMIT_CARD_SENT",
+    registrationId: student._id,
+    details: {
+      phone: student.guardianPhone,
+      registrationNumber: student.registrationNumber || "",
+      result,
+    },
+  });
+
+  if (!result.success) {
+    return res.status(502).json({
+      error: result.error || "Failed to send Admit Card on WhatsApp.",
+    });
+  }
+
+  res.json({
+    success: true,
+    message: `Admit Card sent to ${student.guardianPhone} on WhatsApp.`,
+    requestId: result.requestId || "",
+  });
 });
 r.get("/certificate/preview/:id", examiner, async (req, res) => {
   const student = await Registration.findById(req.params.id);

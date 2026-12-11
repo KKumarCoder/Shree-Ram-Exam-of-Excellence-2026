@@ -10,6 +10,7 @@ import {
   RefreshCcw,
   FileText,
   FileSpreadsheet,
+  Send,
 } from "lucide-react";
 import { api, downloadBlob } from "../api.js";
 import { notify } from "../notifications.js";
@@ -25,6 +26,8 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
   const [school, setSchool] = useState("");
   const [studentClass, setStudentClass] = useState("");
   const [downloading, setDownloading] = useState({});
+  const [sendingWa, setSendingWa] = useState({});
+  const [sentWa, setSentWa] = useState({});
   const [exporting, setExporting] = useState("");
 
   const handleExport = async (format) => {
@@ -102,6 +105,22 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
       notify.error(e.message || "Download failed");
     } finally {
       setDownloading((prev) => ({ ...prev, [id]: false }));
+    }
+  };
+
+  const handleSendWhatsApp = async (student) => {
+    const id = student.id;
+    setSendingWa((prev) => ({ ...prev, [id]: true }));
+    try {
+      const { data } = await api.post(`/admin/admit-cards/${id}/send-whatsapp`);
+      setSentWa((prev) => ({ ...prev, [id]: true }));
+      notify.success(
+        data?.message || `Admit card sent to ${student.guardianPhone || "student"} on WhatsApp.`
+      );
+    } catch (e) {
+      notify.error(e.message || "Failed to send Admit Card on WhatsApp");
+    } finally {
+      setSendingWa((prev) => ({ ...prev, [id]: false }));
     }
   };
 
@@ -325,7 +344,7 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
                 <th>Class</th>
                 <th>Application Ref</th>
                 <th>Guardian Phone</th>
-                <th style={{ textAlign: "right" }}>Official PDF</th>
+                <th style={{ textAlign: "right" }}>Admit Card / WhatsApp</th>
               </tr>
             </thead>
             <tbody>
@@ -379,25 +398,65 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
                     <td>{student.guardianPhone}</td>
                     <td style={{ textAlign: "right" }}>
                       {canExam ? (
-                        <button
-                          type="button"
-                          className="erp-btn-soft"
-                          disabled={downloading[student.id]}
-                          onClick={() => handleDownload(student.id, student.registrationNumber)}
+                        <div
                           style={{
-                            color: "var(--erp-sky-deep)",
-                            fontWeight: 700,
-                            padding: "6px 12px",
-                            fontSize: "0.8rem",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            justifyContent: "flex-end",
+                            gap: "8px",
+                            flexWrap: "wrap",
                           }}
                         >
-                          {downloading[student.id] ? (
-                            <Loader2 size={13} className="admin-spin" />
-                          ) : (
-                            <Download size={13} />
-                          )}
-                          <span>Download PDF</span>
-                        </button>
+                          <button
+                            type="button"
+                            className="erp-btn-soft"
+                            disabled={downloading[student.id]}
+                            onClick={() => handleDownload(student.id, student.registrationNumber)}
+                            style={{
+                              color: "var(--erp-sky-deep)",
+                              fontWeight: 700,
+                              padding: "6px 12px",
+                              fontSize: "0.8rem",
+                            }}
+                          >
+                            {downloading[student.id] ? (
+                              <Loader2 size={13} className="admin-spin" />
+                            ) : (
+                              <Download size={13} />
+                            )}
+                            <span>Download PDF</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="erp-btn-soft"
+                            disabled={sendingWa[student.id]}
+                            onClick={() => handleSendWhatsApp(student)}
+                            title={`Send Admit Card on WhatsApp (${student.guardianPhone || "No phone"})`}
+                            style={{
+                              color: "#15803d",
+                              background: "#dcfce7",
+                              border: "1px solid #86efac",
+                              fontWeight: 700,
+                              padding: "6px 12px",
+                              fontSize: "0.8rem",
+                            }}
+                          >
+                            {sendingWa[student.id] ? (
+                              <Loader2 size={13} className="admin-spin" />
+                            ) : sentWa[student.id] ? (
+                              <CheckCircle size={13} />
+                            ) : (
+                              <Send size={13} />
+                            )}
+                            <span>
+                              {sendingWa[student.id]
+                                ? "Sending..."
+                                : sentWa[student.id]
+                                  ? "Sent (Resend)"
+                                  : "Send WhatsApp"}
+                            </span>
+                          </button>
+                        </div>
                       ) : (
                         <span style={{ fontSize: "0.74rem", color: "var(--erp-text-muted)" }}>
                           Exam Coordinator role required
