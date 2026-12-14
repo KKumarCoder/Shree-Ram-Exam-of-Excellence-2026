@@ -1,7 +1,12 @@
 import crypto from 'node:crypto';
 import { WhatsAppOtpChallenge, WhatsAppMessage } from '../../models/index.js';
-import { formatWhatsAppPhone, sendWhatsAppMessage, sendSmsOtp } from './apiClient.js';
-import { getTemplateName } from './templateService.js';
+import {
+  formatWhatsAppPhone,
+  sendWhatsAppMessage,
+  sendSmsOtp,
+  getProjectRefIdForTemplate,
+} from './apiClient.js';
+import { resolveOtpParams } from './templateService.js';
 import { logSafeError } from './errorHandler.js';
 
 const OTP_PEPPER = process.env.OTP_PEPPER || process.env.JWT_SECRET || 'shree-olympiad-otp-pepper-2027';
@@ -31,6 +36,101 @@ function generate6DigitCode() {
  */
 function generateVerificationToken() {
   return `wa_v_${crypto.randomBytes(24).toString('hex')}`;
+}
+
+/**
+ * Dispatches OTP across APITxT channels with automatic fallback:
+ * 1) APITxT /api/sendOTP (configured channel, default whatsapp)
+ * 2) Approved Meta Auth template via /api/sendWA (if primary whatsapp failed and project ref configured)
+ * 3) APITxT SMS /api/sendOTP (channel: sms) if WhatsApp fails and SMS fallback is not disabled
+ */
+export async function dispatchOtpWithFallback({ mobile, otp, deps = {} }) {
+  const sendOtpFn = deps.sendSmsOtp || sendSmsOtp;
+  const sendWaFn = deps.sendWhatsAppMessage || sendWhatsAppMessage;
+  const resolveParamsFn = deps.resolveOtpParams || resolveOtpParams;
+  const getProjectRefFn = deps.getProjectRefIdForTemplate || getProjectRefIdForTemplate;
+  const logFn = deps.logAttempt || (async () => {});
+
+  const configuredChannel = (
+    deps.configuredChannel ||
+    process.env.APITXT_OTP_CHANNEL ||
+    'whatsapp'
+  ).toLowerCase();
+  const smsFallbackEnabled =
+    deps.smsFallbackEnabled ?? process.env.APITXT_OTP_SMS_FALLBACK !== 'false';
+
+  const recordOutcome = async (result, { templateName, channel }) => {
+    const isWa = channel === 'whatsapp';
+    await logFn({
+      recipientPhone: mobile,
+      templateName,
+      messageType: isWa ? 'otp' : 'sms_otp',
+      providerName: isWa ? 'apitxt_whatsapp' : 'apitxt_sms',
+      providerRequestId: result.requestId || '',
+      bodyParams: ['******'],
+      buttonParams: [],
+      status: result.success ? 'SENT' : 'FAILED',
+      sentAt: result.success ? new Date() : null,
+      failedAt: result.success ? null : new Date(),
+      errorCode: result.success ? '' : 'OTP_SEND_FAILED',
+      errorMessage: result.success ? '' : (result.error || 'Failed to dispatch OTP'),
+      rawResponse: result.rawResponse || null,
+    });
+  };
+
+  // Attempt 1: Primary configured /api/sendOTP channel (whatsapp or sms)
+  const primaryResult = await sendOtpFn({ mobile, otp, channel: configuredChannel });
+  await recordOutcome(primaryResult, {
+    templateName:
+      configuredChannel === 'whatsapp' ? 'whatsapp_otp_verification' : 'sms_otp_verification',
+    channel: configuredChannel,
+  });
+  if (primaryResult.success) {
+    return { ...primaryResult, channel: configuredChannel };
+  }
+
+  let lastError = primaryResult.error;
+
+  // Attempt 2: Approved Meta Auth template via /api/sendWA (e.g., shree_otp_verification)
+  if (configuredChannel !== 'sms') {
+    const tpl = resolveParamsFn({ otp });
+    if (getProjectRefFn(tpl.templateName)) {
+      const waTplResult = await sendWaFn({
+        templateName: tpl.templateName,
+        mobile,
+        bodyParams: tpl.bodyParams,
+        buttonParams: tpl.buttonParams,
+        language: tpl.language,
+      });
+      await recordOutcome(waTplResult, {
+        templateName: tpl.templateName,
+        channel: 'whatsapp',
+      });
+      if (waTplResult.success) {
+        return { ...waTplResult, channel: 'whatsapp' };
+      }
+      lastError = waTplResult.error || lastError;
+    }
+
+    // Attempt 3: SMS fallback via /api/sendOTP (channel: sms)
+    if (smsFallbackEnabled) {
+      const smsResult = await sendOtpFn({ mobile, otp, channel: 'sms' });
+      await recordOutcome(smsResult, {
+        templateName: 'sms_otp_verification',
+        channel: 'sms',
+      });
+      if (smsResult.success) {
+        return { ...smsResult, channel: 'sms' };
+      }
+      lastError = smsResult.error || lastError;
+    }
+  }
+
+  return {
+    success: false,
+    channel: configuredChannel,
+    error: lastError || 'Failed to dispatch OTP',
+  };
 }
 
 /**
@@ -97,34 +197,22 @@ export async function sendWhatsAppOtp({ mobile, ipAddress = '' }) {
     ipAddress,
   });
 
-  // 5. Send OTP via APITxT (Instant verified WhatsApp/SMS delivery)
-  const sendResult = await sendSmsOtp({
+  // 5. Send OTP via APITxT with WhatsApp template & SMS fallbacks
+  const sendResult = await dispatchOtpWithFallback({
     mobile: normPhone,
     otp: rawOtp,
+    deps: {
+      logAttempt: (entry) => WhatsAppMessage.create(entry),
+    },
   });
 
   const channelUsed = sendResult.channel || 'whatsapp';
   const isWhatsApp = channelUsed === 'whatsapp';
 
-  // Log in WhatsAppMessage collection for delivery auditing
-  await WhatsAppMessage.create({
-    recipientPhone: normPhone,
-    templateName: isWhatsApp ? 'whatsapp_otp_verification' : 'sms_otp_verification',
-    messageType: isWhatsApp ? 'otp' : 'sms_otp',
-    providerName: isWhatsApp ? 'apitxt_whatsapp' : 'apitxt_sms',
-    providerRequestId: sendResult.requestId || '',
-    bodyParams: ['******'], // Masked in database for audit security
-    buttonParams: [],
-    status: sendResult.success ? 'SENT' : 'FAILED',
-    sentAt: sendResult.success ? new Date() : null,
-    failedAt: sendResult.success ? null : new Date(),
-    errorCode: sendResult.success ? '' : 'OTP_SEND_FAILED',
-    errorMessage: sendResult.success ? '' : (sendResult.error || 'Failed to dispatch OTP'),
-  });
-
   if (!sendResult.success) {
+    // Do not penalize rate-limit / cooldown quota when provider delivery fails across all channels.
+    await WhatsAppOtpChallenge.deleteOne({ _id: challenge._id }).catch(() => {});
     logSafeError('OTP send failed', sendResult.error);
-    // Don't leak provider details, give clean user message
     throw Object.assign(
       new Error(`Unable to send OTP via ${isWhatsApp ? 'WhatsApp' : 'SMS'} right now. Please verify your phone number and retry.`),
       { status: 502 },

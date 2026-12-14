@@ -226,7 +226,7 @@ export async function sendWhatsAppMessage({
  * Sends normal text SMS OTP using APITxT /api/sendOTP (channel: 'SMS')
  * or /api/sendMsg (if custom DLT parameters are configured).
  */
-export async function sendSmsOtp({ mobile, otp }) {
+export async function sendSmsOtp({ mobile, otp, channel }) {
   if (!isApitxtConfigured()) {
     return {
       success: false,
@@ -244,9 +244,10 @@ export async function sendSmsOtp({ mobile, otp }) {
   }
 
   const tenDigitMobile = normalizedMobile.slice(-10);
+  const otpChannel = (channel || process.env.APITXT_OTP_CHANNEL || 'whatsapp').toLowerCase();
 
-  // If custom DLT parameters are configured in .env, support custom DLT via /api/sendMsg
-  if (process.env.APITXT_SMS_SENDER && process.env.APITXT_SMS_TEMPLATE_ID) {
+  // If custom DLT parameters are configured in .env for SMS, support custom DLT via /api/sendMsg
+  if (otpChannel === 'sms' && process.env.APITXT_SMS_SENDER && process.env.APITXT_SMS_TEMPLATE_ID) {
     try {
       const sendMsgUrl = (process.env.APITXT_API_URL_SMS_OTP || 'https://apitxt.com/api/sendMsg').trim();
       const payload = {
@@ -264,13 +265,14 @@ export async function sendSmsOtp({ mobile, otp }) {
       }
       const resp = await axios.post(sendMsgUrl, payload, {
         headers: { 'Content-Type': 'application/json' },
-        timeout: 15000,
+        timeout: 10000,
       });
       const data = resp.data || {};
       if (resp.status === 200 && (data.status === 200 || data.status === 'success' || data.request_id)) {
         return {
           success: true,
           requestId: data.request_id || `SMS-${Date.now()}`,
+          channel: 'sms',
           rawResponse: data,
         };
       }
@@ -281,10 +283,9 @@ export async function sendSmsOtp({ mobile, otp }) {
 
   // Primary APITxT OTP Endpoint: POST https://apitxt.com/api/sendOTP
   // Uses WhatsApp channel with country: "91" by default for 100% instant reliable delivery,
-  // or falls back to SMS if APITXT_OTP_CHANNEL is explicitly set to "sms".
+  // or SMS when channel === 'sms' (or APITXT_OTP_CHANNEL === 'sms').
   try {
     const endpoint = 'https://apitxt.com/api/sendOTP';
-    const otpChannel = (process.env.APITXT_OTP_CHANNEL || 'whatsapp').toLowerCase();
     const params = new URLSearchParams({
       authkey: process.env.APITXT_AUTH_KEY,
       mobile: normalizedMobile,
@@ -294,7 +295,7 @@ export async function sendSmsOtp({ mobile, otp }) {
     });
     const response = await axios.post(endpoint, params.toString(), {
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      timeout: 15000,
+      timeout: 10000,
     });
     const data = response.data || {};
     const isSuccess =
@@ -319,6 +320,7 @@ export async function sendSmsOtp({ mobile, otp }) {
     logSafeError('sendOTP delivery error', error);
     return {
       success: false,
+      channel: otpChannel,
       error: error.response?.data?.message || error.message || 'APITxT OTP HTTP error',
       rawResponse: error.response?.data || null,
     };

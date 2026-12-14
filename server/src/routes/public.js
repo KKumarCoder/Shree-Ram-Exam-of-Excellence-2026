@@ -516,6 +516,7 @@ r.post(
       });
       const cooldown = result.resendAvailableIn || 60;
       return res.json({
+        channel: result.channel,
         message: result.message || "OTP sent to your WhatsApp number.",
         cooldownSeconds: cooldown,
         resendAvailableAt: new Date(Date.now() + cooldown * 1000).toISOString(),
@@ -1224,6 +1225,7 @@ r.post("/status/request", async (req, res) => {
       { sub: String(s._id), phone: data.phone, scope: "lookup-pending" },
       "15m",
     ),
+    channel: otpResult.channel,
     message: otpResult.message || "OTP has been sent to your WhatsApp number.",
     cooldownSeconds: cooldown,
     resendAvailableAt,
@@ -1324,6 +1326,7 @@ r.post("/registrations/resume/request", async (req, res) => {
       ? primary.guardianPhone.replace(/(\d{2})\d{4}(\d{4})/, "$1****$2")
       : "",
     maskedEmail: maskEmail(primary.email),
+    channel: otpResult.channel,
     message: otpResult.message || "OTP sent to your WhatsApp number.",
     cooldownSeconds: cooldown,
     resendAvailableAt: new Date(Date.now() + cooldown * 1000).toISOString(),
@@ -1478,6 +1481,7 @@ r.post("/registrations/recovery/validate", async (req, res) => {
     applicationRef: registration.applicationRef,
     studentClass: registration.studentClass,
     lookupToken,
+    channel: otpResult.channel,
     message: otpResult.message || "OTP sent to your WhatsApp number.",
     cooldownSeconds: cooldown,
     resendAvailableAt: new Date(Date.now() + cooldown * 1000).toISOString(),

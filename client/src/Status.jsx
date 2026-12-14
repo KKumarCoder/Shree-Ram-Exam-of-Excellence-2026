@@ -100,7 +100,9 @@ export function Status() {
         phone,
       });
       setLookupToken(r.data.lookupToken);
-      notify.success("WhatsApp OTP sent");
+      notify.success(
+        r.data?.channel === "sms" ? "OTP sent via SMS" : "WhatsApp OTP sent"
+      );
       setCode("");
       setResendAt(Date.parse(r.data.resendAvailableAt) || 0);
     });

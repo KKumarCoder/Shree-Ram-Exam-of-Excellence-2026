@@ -188,4 +188,65 @@ test('sendSmsOtp validates mobile number before sending', async () => {
   }
 });
 
+test('dispatchOtpWithFallback falls back from sendOTP WhatsApp to approved Meta template then SMS', async () => {
+  const { dispatchOtpWithFallback } = await import('../src/services/apitxt/otpService.js');
+
+  // Case 1: Primary sendOTP (whatsapp) fails -> shree_otp_verification template (/api/sendWA) succeeds
+  const calls1 = [];
+  const logs1 = [];
+  const res1 = await dispatchOtpWithFallback({
+    mobile: '919876543210',
+    otp: '123456',
+    deps: {
+      configuredChannel: 'whatsapp',
+      getProjectRefIdForTemplate: () => 'PROJ_test',
+      sendSmsOtp: async ({ channel }) => {
+        calls1.push(`sendOTP:${channel}`);
+        return { success: false, channel, error: '(#131000) Something went wrong' };
+      },
+      sendWhatsAppMessage: async ({ templateName }) => {
+        calls1.push(`sendWA:${templateName}`);
+        return { success: true, requestId: 'WA-TPL-1' };
+      },
+      logAttempt: async (entry) => logs1.push(entry),
+    },
+  });
+  assert.equal(res1.success, true);
+  assert.equal(res1.channel, 'whatsapp');
+  assert.deepEqual(calls1, ['sendOTP:whatsapp', 'sendWA:shree_otp_verification']);
+  assert.equal(logs1.length, 2);
+  assert.equal(logs1[0].status, 'FAILED');
+  assert.equal(logs1[1].status, 'SENT');
+
+  // Case 2: Both WhatsApp methods fail -> SMS fallback succeeds
+  const calls2 = [];
+  const res2 = await dispatchOtpWithFallback({
+    mobile: '919876543210',
+    otp: '654321',
+    deps: {
+      configuredChannel: 'whatsapp',
+      getProjectRefIdForTemplate: () => 'PROJ_test',
+      sendSmsOtp: async ({ channel }) => {
+        calls2.push(`sendOTP:${channel}`);
+        if (channel === 'whatsapp') {
+          return { success: false, channel, error: '(#131000) Something went wrong' };
+        }
+        return { success: true, channel: 'sms', requestId: 'SMS-OTP-1' };
+      },
+      sendWhatsAppMessage: async ({ templateName }) => {
+        calls2.push(`sendWA:${templateName}`);
+        return { success: false, error: 'Template error' };
+      },
+      logAttempt: async () => {},
+    },
+  });
+  assert.equal(res2.success, true);
+  assert.equal(res2.channel, 'sms');
+  assert.deepEqual(calls2, [
+    'sendOTP:whatsapp',
+    'sendWA:shree_otp_verification',
+    'sendOTP:sms',
+  ]);
+});
+
 

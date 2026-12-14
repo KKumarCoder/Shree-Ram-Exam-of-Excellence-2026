@@ -650,7 +650,9 @@ export function Register({ settings, loading, settingsError, reloadSettings }) {
         res.data.message ||
         ("OTP sent to your WhatsApp number.")
       );
-      notify.success("WhatsApp OTP sent");
+      notify.success(
+        res.data?.channel === "sms" ? "OTP sent via SMS" : "WhatsApp OTP sent"
+      );
     } catch (err) {
       const msg =
         err.response?.data?.error ||
@@ -802,7 +804,9 @@ export function Register({ settings, loading, settingsError, reloadSettings }) {
       setResumeLookupToken(data.lookupToken);
       setResumeMaskedEmail(data.maskedPhone || data.maskedEmail || "");
       setResumeStep("otp");
-      notify.success("WhatsApp OTP sent");
+      notify.success(
+        data?.channel === "sms" ? "OTP sent via SMS" : "WhatsApp OTP sent"
+      );
     } catch (err) {
       notify.error(err.message || "Application not found");
     } finally {

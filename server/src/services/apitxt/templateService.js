@@ -164,6 +164,7 @@ export function resolveOtpParams({ otp }) {
     templateName: getTemplateName('OTP'),
     bodyParams: [code],
     buttonParams: [code], // For authentication copy-code or dynamic button
+    language: getTemplateLanguage('OTP'),
   };
 }
 
