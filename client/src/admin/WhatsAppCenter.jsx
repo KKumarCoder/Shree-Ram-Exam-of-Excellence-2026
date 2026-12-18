@@ -207,11 +207,11 @@ export function WhatsAppCenter({ canAdmin = true }) {
                 width: "48px",
                 height: "48px",
                 borderRadius: "12px",
-                background: "var(--success-bg, #DCFCE7)",
+                background: "#DCFCE7",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                color: "var(--success-fg, #16a34a)",
+                color: "#16a34a",
               }}
             >
               <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
@@ -231,7 +231,7 @@ export function WhatsAppCenter({ canAdmin = true }) {
             </div>
           </div>
 
-          <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
+          <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
             <span
               style={{
                 display: "inline-flex",
@@ -239,13 +239,13 @@ export function WhatsAppCenter({ canAdmin = true }) {
                 gap: "6px",
                 padding: "6px 14px",
                 borderRadius: "20px",
-                background: "var(--success-bg, #DCFCE7)",
-                color: "var(--success-fg, #15803d)",
+                background: "#DCFCE7",
+                color: "#15803d",
                 fontWeight: 600,
                 fontSize: "13px",
               }}
             >
-              <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "var(--success-fg, #16a34a)" }} />
+              <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "#16a34a" }} />
               APITxT Connected
             </span>
             <button
@@ -268,11 +268,13 @@ export function WhatsAppCenter({ canAdmin = true }) {
 
         {/* Tab Navigation Pill Bar */}
         <div
-          className="resp-pill-tabs"
           style={{
+            display: "flex",
+            gap: "8px",
             borderTop: "1px solid var(--erp-border)",
             marginTop: "20px",
             paddingTop: "16px",
+            overflowX: "auto",
           }}
         >
           {[
@@ -299,10 +301,10 @@ export function WhatsAppCenter({ canAdmin = true }) {
                   fontSize: "13px",
                   fontWeight: 600,
                   cursor: "pointer",
-                  border: "1px solid var(--erp-border)",
+                  border: "none",
                   transition: "all 0.15s ease",
-                  background: isActive ? "var(--erp-sky-deep, #0284c7)" : "var(--erp-surface-soft)",
-                  color: isActive ? "#FFFFFF" : "var(--erp-text-primary)",
+                  background: isActive ? "var(--erp-navy)" : "#F1F5F9",
+                  color: isActive ? "#FFFFFF" : "var(--erp-text)",
                   whiteSpace: "nowrap",
                 }}
               >
@@ -357,7 +359,7 @@ export function WhatsAppCenter({ canAdmin = true }) {
 
             <div className="erp-stat-card">
               <span className="erp-stat-label">ADMIT CARDS SENT</span>
-              <span className="erp-stat-value" style={{ color: "var(--erp-navy)" }}>
+              <span className="erp-stat-value" style={{ color: "#052742" }}>
                 {overview?.metrics?.admitCardCount ?? 0}
               </span>
               <span className="erp-stat-sub">Official PDF Deliveries</span>
@@ -393,7 +395,7 @@ export function WhatsAppCenter({ canAdmin = true }) {
               </button>
             </div>
 
-            <div className="resp-desktop-only" style={{ overflowX: "auto" }}>
+            <div style={{ overflowX: "auto" }}>
               <table className="erp-table">
                 <thead>
                   <tr>
@@ -423,11 +425,11 @@ export function WhatsAppCenter({ canAdmin = true }) {
                               )}
                             </div>
                           ) : (
-                            <span style={{ color: "var(--erp-text-muted)" }}>—</span>
+                            <span style={{ color: "#94a3b8" }}>—</span>
                           )}
                         </td>
                         <td>
-                          <code style={{ fontSize: "12px", background: "var(--erp-surface-soft)", padding: "2px 6px", borderRadius: "4px" }}>
+                          <code style={{ fontSize: "12px", background: "#f1f5f9", padding: "2px 6px", borderRadius: "4px" }}>
                             {m.templateName}
                           </code>
                         </td>
@@ -452,57 +454,13 @@ export function WhatsAppCenter({ canAdmin = true }) {
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={6} style={{ textAlign: "center", padding: "28px", color: "var(--erp-text-muted)" }}>
+                      <td colSpan={6} style={{ textAlign: "center", padding: "28px", color: "#94a3b8" }}>
                         No WhatsApp messages recorded yet.
                       </td>
                     </tr>
                   )}
                 </tbody>
               </table>
-            </div>
-
-            <div className="resp-mobile-only">
-              {overview?.recentMessages?.length > 0 ? (
-                <div className="resp-card-list">
-                  {overview.recentMessages.map((m) => (
-                    <article key={m._id} className="resp-record-card">
-                      <div className="resp-record-card-head">
-                        <div>
-                          <h4 className="resp-record-card-title">{m.recipientPhone}</h4>
-                          <span className="resp-record-card-sub">
-                            {m.studentName || m.templateName}
-                          </span>
-                        </div>
-                        <span
-                          className={`erp-badge ${
-                            m.status === "DELIVERED" || m.status === "READ"
-                              ? "erp-badge-success"
-                              : m.status === "FAILED"
-                                ? "erp-badge-danger"
-                                : "erp-badge-info"
-                          }`}
-                        >
-                          {m.status}
-                        </span>
-                      </div>
-                      <div className="resp-record-card-meta">
-                        <div className="resp-record-meta-item">
-                          <span>Template</span>
-                          <strong>{m.templateName}</strong>
-                        </div>
-                        <div className="resp-record-meta-item">
-                          <span>Time</span>
-                          <strong>{new Date(m.createdAt).toLocaleString()}</strong>
-                        </div>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              ) : (
-                <p style={{ textAlign: "center", padding: "24px", color: "var(--erp-text-muted)" }}>
-                  No WhatsApp messages recorded yet.
-                </p>
-              )}
             </div>
           </div>
         </>
@@ -523,7 +481,7 @@ export function WhatsAppCenter({ canAdmin = true }) {
             </span>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(270px, 100%), 1fr))", gap: "16px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "16px" }}>
             {templates.map((t) => (
               <div
                 key={t.key}
@@ -531,15 +489,15 @@ export function WhatsAppCenter({ canAdmin = true }) {
                   border: "1.5px solid var(--erp-border)",
                   borderRadius: "12px",
                   padding: "16px",
-                  background: "var(--erp-surface-soft)",
+                  background: "#FAFAFA",
                 }}
               >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "8px", marginBottom: "8px" }}>
-                  <div style={{ minWidth: 0 }}>
-                    <h4 style={{ margin: "0 0 4px", fontSize: "15px", color: "var(--erp-navy)", overflowWrap: "anywhere" }}>{t.key}</h4>
-                    <code style={{ fontSize: "13px", color: "var(--erp-sky-deep, #0284c7)", fontWeight: 600, overflowWrap: "anywhere" }}>{t.name}</code>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "8px" }}>
+                  <div>
+                    <h4 style={{ margin: "0 0 4px", fontSize: "15px", color: "var(--erp-navy)" }}>{t.key}</h4>
+                    <code style={{ fontSize: "13px", color: "#0284c7", fontWeight: 600 }}>{t.name}</code>
                   </div>
-                  <span className="erp-badge" style={{ background: "var(--info-bg, #e0f2fe)", color: "var(--info-fg, #0369a1)", flexShrink: 0 }}>
+                  <span className="erp-badge" style={{ background: "#e0f2fe", color: "#0369a1" }}>
                     {t.category}
                   </span>
                 </div>
@@ -548,11 +506,11 @@ export function WhatsAppCenter({ canAdmin = true }) {
                   {t.description}
                 </p>
 
-                <div style={{ fontSize: "12px", color: "var(--erp-text-secondary)", marginBottom: "12px" }}>
+                <div style={{ fontSize: "12px", color: "#475569", marginBottom: "12px" }}>
                   <strong>Parameters ({t.variableLabels.length}):</strong>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: "4px", marginTop: "4px" }}>
                     {t.variableLabels.map((v, i) => (
-                      <span key={i} style={{ background: "var(--neutral-pill-bg, #E2E8F0)", color: "var(--neutral-pill-fg, #334155)", padding: "2px 8px", borderRadius: "12px" }}>
+                      <span key={i} style={{ background: "#E2E8F0", padding: "2px 8px", borderRadius: "12px" }}>
                         {`{{${i + 1}}}`} {v}
                       </span>
                     ))}
@@ -596,7 +554,7 @@ export function WhatsAppCenter({ canAdmin = true }) {
                 Message History & Status Tracking
               </h3>
             </div>
-            <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", width: "min(100%, 460px)" }}>
+            <div style={{ display: "flex", gap: "8px" }}>
               <input
                 type="text"
                 placeholder="Search phone or student..."
@@ -604,7 +562,7 @@ export function WhatsAppCenter({ canAdmin = true }) {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && loadMessages(1)}
                 className="erp-input"
-                style={{ padding: "8px 12px", flex: "1 1 160px", minWidth: 0, background: "var(--erp-surface-soft)", color: "var(--erp-text-primary)", border: "1px solid var(--erp-border)", borderRadius: "10px" }}
+                style={{ padding: "6px 12px", width: "200px" }}
               />
               <select
                 value={msgFilterStatus}
@@ -613,7 +571,7 @@ export function WhatsAppCenter({ canAdmin = true }) {
                   loadMessages(1);
                 }}
                 className="erp-select"
-                style={{ padding: "8px 12px", background: "var(--erp-surface-soft)", color: "var(--erp-text-primary)", border: "1px solid var(--erp-border)", borderRadius: "10px" }}
+                style={{ padding: "6px 12px" }}
               >
                 <option value="">All Statuses</option>
                 <option value="SENT">Sent</option>
@@ -631,7 +589,7 @@ export function WhatsAppCenter({ canAdmin = true }) {
             </div>
           </div>
 
-          <div className="resp-desktop-only" style={{ overflowX: "auto" }}>
+          <div style={{ overflowX: "auto" }}>
             <table className="erp-table">
               <thead>
                 <tr>
@@ -662,7 +620,7 @@ export function WhatsAppCenter({ canAdmin = true }) {
                             )}
                           </div>
                         ) : (
-                          <span style={{ color: "var(--erp-text-muted)" }}>—</span>
+                          <span style={{ color: "#94a3b8" }}>—</span>
                         )}
                       </td>
                       <td>
@@ -681,7 +639,7 @@ export function WhatsAppCenter({ canAdmin = true }) {
                           {m.status}
                         </span>
                         {m.errorMessage && (
-                          <div style={{ fontSize: "11px", color: "var(--danger-fg, #dc2626)", maxWidth: "200px" }}>
+                          <div style={{ fontSize: "11px", color: "#dc2626", maxWidth: "200px" }}>
                             {m.errorMessage}
                           </div>
                         )}
@@ -719,86 +677,13 @@ export function WhatsAppCenter({ canAdmin = true }) {
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={7} style={{ textAlign: "center", padding: "30px", color: "var(--erp-text-muted)" }}>
+                    <td colSpan={7} style={{ textAlign: "center", padding: "30px", color: "#94a3b8" }}>
                       No messages found matching criteria.
                     </td>
                   </tr>
                 )}
               </tbody>
             </table>
-          </div>
-
-          <div className="resp-mobile-only">
-            {messages.length > 0 ? (
-              <div className="resp-card-list">
-                {messages.map((m) => (
-                  <article key={m._id} className="resp-record-card">
-                    <div className="resp-record-card-head">
-                      <div>
-                        <h4 className="resp-record-card-title">{m.recipientPhone}</h4>
-                        <span className="resp-record-card-sub">
-                          {m.studentName || m.templateName}
-                        </span>
-                      </div>
-                      <span
-                        className={`erp-badge ${
-                          m.status === "DELIVERED" || m.status === "READ"
-                            ? "erp-badge-success"
-                            : m.status === "FAILED"
-                              ? "erp-badge-danger"
-                              : "erp-badge-info"
-                        }`}
-                      >
-                        {m.status}
-                      </span>
-                    </div>
-                    <div className="resp-record-card-meta">
-                      <div className="resp-record-meta-item">
-                        <span>Template</span>
-                        <strong>{m.templateName}</strong>
-                      </div>
-                      <div className="resp-record-meta-item">
-                        <span>Time</span>
-                        <strong>{new Date(m.createdAt).toLocaleString()}</strong>
-                      </div>
-                      {m.errorMessage && (
-                        <div className="resp-record-meta-item" style={{ gridColumn: "1 / -1" }}>
-                          <span>Error</span>
-                          <strong style={{ color: "var(--danger-fg, #dc2626)" }}>{m.errorMessage}</strong>
-                        </div>
-                      )}
-                    </div>
-                    {(m.status === "FAILED" || m.mediaUrl) && (
-                      <div className="resp-record-card-actions">
-                        {m.status === "FAILED" && (
-                          <button
-                            type="button"
-                            className="erp-btn-soft"
-                            onClick={() => handleRetry(m._id)}
-                          >
-                            <RotateCw size={13} /> Retry
-                          </button>
-                        )}
-                        {m.mediaUrl && (
-                          <a
-                            href={m.mediaUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="erp-btn-soft"
-                          >
-                            <ExternalLink size={13} /> Open PDF
-                          </a>
-                        )}
-                      </div>
-                    )}
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <p style={{ textAlign: "center", padding: "24px", color: "var(--erp-text-muted)" }}>
-                No messages found matching criteria.
-              </p>
-            )}
           </div>
 
           {/* Pagination */}
@@ -847,7 +732,7 @@ export function WhatsAppCenter({ canAdmin = true }) {
             </button>
           </div>
 
-          <div className="resp-desktop-only" style={{ overflowX: "auto" }}>
+          <div style={{ overflowX: "auto" }}>
             <table className="erp-table">
               <thead>
                 <tr>
@@ -889,53 +774,13 @@ export function WhatsAppCenter({ canAdmin = true }) {
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={6} style={{ textAlign: "center", padding: "30px", color: "var(--erp-text-muted)" }}>
+                    <td colSpan={6} style={{ textAlign: "center", padding: "30px", color: "#94a3b8" }}>
                       No OTP challenges recorded yet.
                     </td>
                   </tr>
                 )}
               </tbody>
             </table>
-          </div>
-
-          <div className="resp-mobile-only">
-            {otpLogs.length > 0 ? (
-              <div className="resp-card-list">
-                {otpLogs.map((c) => (
-                  <article key={c._id} className="resp-record-card">
-                    <div className="resp-record-card-head">
-                      <div>
-                        <h4 className="resp-record-card-title">{c.mobile}</h4>
-                        <span className="resp-record-card-sub">
-                          Sent: {new Date(c.createdAt).toLocaleString()}
-                        </span>
-                      </div>
-                      {c.verified ? (
-                        <span className="erp-badge erp-badge-success">Verified</span>
-                      ) : new Date(c.expiresAt) < new Date() ? (
-                        <span className="erp-badge erp-badge-secondary">Expired</span>
-                      ) : (
-                        <span className="erp-badge erp-badge-warning">Pending</span>
-                      )}
-                    </div>
-                    <div className="resp-record-card-meta">
-                      <div className="resp-record-meta-item">
-                        <span>Attempts</span>
-                        <strong>{c.attempts} / 5</strong>
-                      </div>
-                      <div className="resp-record-meta-item">
-                        <span>Expires</span>
-                        <strong>{new Date(c.expiresAt).toLocaleTimeString()}</strong>
-                      </div>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <p style={{ textAlign: "center", padding: "24px", color: "var(--erp-text-muted)" }}>
-                No OTP challenges recorded yet.
-              </p>
-            )}
           </div>
         </div>
       )}
@@ -1009,13 +854,13 @@ export function WhatsAppCenter({ canAdmin = true }) {
 
             <div
               style={{
-                background: "var(--erp-surface-soft)",
+                background: "#F8FAFC",
                 border: "1px solid var(--erp-border)",
                 borderRadius: "8px",
                 padding: "14px",
                 marginBottom: "20px",
                 fontSize: "13px",
-                color: "var(--erp-text-secondary)",
+                color: "#475569",
               }}
             >
               <strong>Campaign Safeguards:</strong>
@@ -1029,12 +874,12 @@ export function WhatsAppCenter({ canAdmin = true }) {
             {bulkResult && (
               <div
                 style={{
-                  background: "var(--success-bg, #ECFDF5)",
-                  border: "1px solid var(--success-border, #A7F3D0)",
+                  background: "#ECFDF5",
+                  border: "1px solid #A7F3D0",
                   borderRadius: "8px",
                   padding: "12px 16px",
                   marginBottom: "20px",
-                  color: "var(--success-fg, #065F46)",
+                  color: "#065F46",
                 }}
               >
                 <strong>Campaign Started!</strong> {bulkResult.message}
@@ -1074,25 +919,25 @@ export function WhatsAppCenter({ canAdmin = true }) {
             </button>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(270px, 100%), 1fr))", gap: "20px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px" }}>
             <div style={{ border: "1px solid var(--erp-border)", borderRadius: "8px", padding: "18px" }}>
               <h4 style={{ margin: "0 0 12px", color: "var(--erp-navy)" }}>Provider Connection Status</h4>
               <div style={{ display: "flex", flexDirection: "column", gap: "10px", fontSize: "13px" }}>
                 <div>
                   <strong>Provider:</strong> APITxT (Official API Gateway)
                 </div>
-                <div style={{ overflowWrap: "anywhere" }}>
+                <div>
                   <strong>Base URL:</strong> <code>{diagnostics?.baseUrl}</code>
                 </div>
                 <div>
                   <strong>Auth Key:</strong>{" "}
-                  <span style={{ color: diagnostics?.authKeyConfigured ? "var(--success-fg, #16a34a)" : "var(--danger-fg, #dc2626)", fontWeight: 600 }}>
+                  <span style={{ color: diagnostics?.authKeyConfigured ? "#16a34a" : "#dc2626", fontWeight: 600 }}>
                     {diagnostics?.authKeyPreview}
                   </span>
                 </div>
                 <div>
                   <strong>Endpoint Ping:</strong>{" "}
-                  <span style={{ color: diagnostics?.endpointReachability?.success ? "var(--success-fg, #16a34a)" : "var(--danger-fg, #dc2626)" }}>
+                  <span style={{ color: diagnostics?.endpointReachability?.success ? "#16a34a" : "#dc2626" }}>
                     {diagnostics?.endpointReachability?.message}
                   </span>
                 </div>
@@ -1112,9 +957,7 @@ export function WhatsAppCenter({ canAdmin = true }) {
               </p>
               <div
                 style={{
-                  background: "var(--erp-surface-soft)",
-                  border: "1px solid var(--erp-border)",
-                  color: "var(--erp-text-primary)",
+                  background: "#F1F5F9",
                   padding: "10px 14px",
                   borderRadius: "6px",
                   fontFamily: "monospace",
@@ -1125,7 +968,7 @@ export function WhatsAppCenter({ canAdmin = true }) {
               >
                 https://shreeolympiad.srpskanhra.com/api/whatsapp/apitxt/webhook
               </div>
-              <p style={{ fontSize: "12px", color: "var(--erp-text-muted)" }}>
+              <p style={{ fontSize: "12px", color: "#64748B" }}>
                 Delivery reports (`sent`, `delivered`, `read`, `failed`) are ingested automatically and update the admin metrics in real time.
               </p>
             </div>
@@ -1139,25 +982,22 @@ export function WhatsAppCenter({ canAdmin = true }) {
           style={{
             position: "fixed",
             inset: 0,
-            background: "rgba(5, 39, 66, 0.55)",
+            background: "rgba(5, 39, 66, 0.5)",
             backdropFilter: "blur(4px)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            padding: "16px",
             zIndex: 1000,
           }}
         >
           <div
             style={{
-              background: "var(--erp-surface)",
-              color: "var(--erp-text-primary)",
-              border: "1px solid var(--erp-border)",
+              background: "#FFFFFF",
               borderRadius: "14px",
               padding: "24px",
               maxWidth: "480px",
-              width: "100%",
-              boxShadow: "0 10px 30px rgba(0,0,0,0.25)",
+              width: "90%",
+              boxShadow: "0 10px 30px rgba(0,0,0,0.2)",
             }}
           >
             <h3 style={{ margin: "0 0 14px", color: "var(--erp-navy)" }}>
