@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
   ArrowLeft,
@@ -93,7 +93,9 @@ const participationPurposes = [
   "Competitive exam practice",
 ];
 
-export function Register({ settings, loading, settingsError, reloadSettings }) {
+export function Register({ settings, loading, settingsError, reloadSettings, skipOtp = false }) {
+  const navigate = useNavigate();
+  const lastHeaderLogoTapRef = useRef(0);
   // Language: Strictly English
   const lang = "en";
   const t = translations.en;
@@ -546,8 +548,9 @@ export function Register({ settings, loading, settingsError, reloadSettings }) {
         return;
       }
 
-      // Check Mobile WhatsApp OTP verification requirement
+      // Check Mobile WhatsApp OTP verification requirement (bypassed on direct /direct-register mode)
       const isAlreadyVerified =
+        skipOtp ||
         mobileVerified ||
         registration?.guardianPhoneVerified ||
         registration?.verifiedAt ||
@@ -956,7 +959,22 @@ export function Register({ settings, loading, settingsError, reloadSettings }) {
             1. PROFESSIONAL HEADER (MATCHING REFERENCE IMAGE 1)
             =================================================================== */}
         <header className="shree-form-header">
-          <div className="shree-logo-wrap">
+          <div
+            className="shree-logo-wrap"
+            onClick={() => {
+              if (skipOtp) return;
+              const now = Date.now();
+              if (now - lastHeaderLogoTapRef.current < 350) {
+                lastHeaderLogoTapRef.current = 0;
+                navigate("/direct-register");
+              } else {
+                lastHeaderLogoTapRef.current = now;
+              }
+            }}
+            onDoubleClick={() => {
+              if (!skipOtp) navigate("/direct-register");
+            }}
+          >
             <img
               src="/images/school-logo.png"
               alt="Shree Ram Public School"
@@ -1311,12 +1329,35 @@ export function Register({ settings, loading, settingsError, reloadSettings }) {
                 )}
               </div>
 
-              {/* Mobile Number & Dynamic WhatsApp OTP */}
+              {/* Mobile Number & Dynamic WhatsApp OTP (hidden on direct no-OTP mode) */}
               <div className="shree-field">
                 <label htmlFor="guardianPhone" className="shree-label">
-                  WhatsApp Mobile Number <span className="req">*</span>
+                  {skipOtp ? "Mobile / WhatsApp Number" : "WhatsApp Mobile Number"} <span className="req">*</span>
                 </label>
-                {!mobileVerified ? (
+                {skipOtp ? (
+                  <>
+                    <input
+                      id="guardianPhone"
+                      type="tel"
+                      inputMode="numeric"
+                      required
+                      maxLength={10}
+                      className={`shree-input ${fieldErrors.guardianPhone ? "has-error" : ""}`}
+                      value={form.guardianPhone}
+                      placeholder="10-digit mobile number"
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/\D/g, "").slice(0, 10);
+                        updateField("guardianPhone", val);
+                      }}
+                      onBlur={(e) => handleBlurField("guardianPhone", e.target.value)}
+                    />
+                    {fieldErrors.guardianPhone && (
+                      <span className="shree-error-text">
+                        <AlertCircle size={13} /> {fieldErrors.guardianPhone}
+                      </span>
+                    )}
+                  </>
+                ) : !mobileVerified ? (
                   !otpSentOnce ? (
                     /* State A: Phone Input + Send OTP */
                     <div className="shree-input-btn-group">
@@ -1447,7 +1488,7 @@ export function Register({ settings, loading, settingsError, reloadSettings }) {
                   </div>
                 )}
 
-                {fieldErrors.guardianPhone && !otpSentOnce && !mobileVerified && (
+                {!skipOtp && fieldErrors.guardianPhone && !otpSentOnce && !mobileVerified && (
                   <span className="shree-error-text">
                     <AlertCircle size={13} /> {fieldErrors.guardianPhone}
                   </span>

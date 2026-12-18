@@ -1,9 +1,8 @@
 import {formatPublicDate} from './publicDisplay.js';
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, X, ChevronDown, ArrowUpRight, BookOpen, Trophy, Library, ShieldCheck, ClipboardList, CalendarDays, GraduationCap, Gift, Sparkles, FileText, Download, Bell, CircleHelp, LifeBuoy, Medal } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle.jsx';
-import { ThemeSegmentedControl } from './components/ResponsiveUI.jsx';
 import { ResourceLink } from './PortalComponents.jsx';
 const groups = [
   ['Exam Details', BookOpen, 'Everything you need to feel exam-ready.', [
@@ -35,8 +34,49 @@ export function PortalHeader({
     [group, setGroup] = useState(''),
     [scrolled, setScrolled] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
   const root = useRef(null),
-    menu = useRef(null);
+    menu = useRef(null),
+    logoClickTimerRef = useRef(null),
+    lastLogoTapRef = useRef(0);
+  useEffect(() => () => {
+    if (logoClickTimerRef.current) clearTimeout(logoClickTimerRef.current);
+  }, []);
+  function handleBrandClick(e) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
+    e.preventDefault();
+    const now = Date.now();
+    const delta = now - lastLogoTapRef.current;
+    if (delta > 0 && delta < 350) {
+      lastLogoTapRef.current = 0;
+      if (logoClickTimerRef.current) {
+        clearTimeout(logoClickTimerRef.current);
+        logoClickTimerRef.current = null;
+      }
+      navigate('/direct-register');
+      return;
+    }
+    lastLogoTapRef.current = now;
+    if (logoClickTimerRef.current) clearTimeout(logoClickTimerRef.current);
+    logoClickTimerRef.current = setTimeout(() => {
+      lastLogoTapRef.current = 0;
+      logoClickTimerRef.current = null;
+      if (location.pathname !== '/') {
+        navigate('/');
+      }
+    }, 280);
+  }
+  function handleBrandDoubleClick(e) {
+    e.preventDefault();
+    lastLogoTapRef.current = 0;
+    if (logoClickTimerRef.current) {
+      clearTimeout(logoClickTimerRef.current);
+      logoClickTimerRef.current = null;
+    }
+    navigate('/direct-register');
+  }
   useEffect(() => {
     setOpen(false);
     setGroup('');
@@ -74,5 +114,5 @@ export function PortalHeader({
         setGroup('');
         setOpen(false);
       }
-    }}><div className="shell head-row"><Link to="/" className="brand"><img src="/images/school-logo.png" alt="School crest" /><span>SHREE RAM <b>PUBLIC SCHOOL</b><small>LEARN <i>|</i> GROW <i>|</i> ACHIEVE</small></span></Link><ThemeToggle /><button ref={menu} className="menu-toggle" onClick={() => setOpen(!open)} aria-label={open ? 'Close navigation' : 'Open navigation'} aria-expanded={open} aria-controls="main-navigation">{open ? <X /> : <Menu />}</button><nav id="main-navigation" aria-label="Main navigation" className={open ? 'nav open' : 'nav'}><NavLink to="/" end>Home</NavLink><NavLink to="/about">About</NavLink>{groups.map(([label, GroupIcon, description, links], index) => <div className={`nav-group nav-tone-${index} ${links.some(([url])=>location.pathname===url)?'has-active-page':''}`} key={label}><button type="button" data-group={label} aria-expanded={group === label} aria-controls={`nav-group-${index}`} onClick={() => setGroup(group === label ? '' : label)}><GroupIcon className="nav-group-icon" size={15} aria-hidden="true"/>{label}<ChevronDown className="nav-chevron" size={14} aria-hidden="true"/></button><div id={`nav-group-${index}`} className="nav-dropdown" hidden={group !== label}><div className="nav-dropdown-intro"><span className="nav-intro-icon"><GroupIcon size={21} aria-hidden="true"/></span><span><strong>{label}</strong><small>{description}</small></span></div>{links.map(([url, text, copy, Icon],i) => <NavLink key={url} to={url} aria-label={text} style={{'--link-order':i}}><span className="nav-item-icon"><Icon size={18} aria-hidden="true"/></span><span className="nav-item-copy"><strong>{text}</strong><small>{copy}</small></span><ArrowUpRight className="nav-item-arrow" size={15} aria-hidden="true"/></NavLink>)}</div></div>)}<NavLink to="/status">Check Status</NavLink><NavLink to="/shreeexpolive" style={{ color: "#38bdf8", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: "4px" }}>🚀 Shree Expo 2027</NavLink><NavLink className="nav-register" to="/register">Register Now <ArrowUpRight size={16} /></NavLink><div className="mobile-drawer-theme"><span className="mobile-drawer-theme-label">Appearance</span><ThemeSegmentedControl /></div></nav></div></header></>;
+    }}><div className="shell head-row"><Link to="/" className="brand" onClick={handleBrandClick} onDoubleClick={handleBrandDoubleClick}><img src="/images/school-logo.png" alt="School crest" /><span>SHREE RAM <b>PUBLIC SCHOOL</b><small>LEARN <i>|</i> GROW <i>|</i> ACHIEVE</small></span></Link><ThemeToggle /><button ref={menu} className="menu-toggle" onClick={() => setOpen(!open)} aria-label={open ? 'Close navigation' : 'Open navigation'} aria-expanded={open} aria-controls="main-navigation">{open ? <X /> : <Menu />}</button><nav id="main-navigation" aria-label="Main navigation" className={open ? 'nav open' : 'nav'}><NavLink to="/" end>Home</NavLink><NavLink to="/about">About</NavLink>{groups.map(([label, GroupIcon, description, links], index) => <div className={`nav-group nav-tone-${index} ${links.some(([url])=>location.pathname===url)?'has-active-page':''}`} key={label}><button type="button" data-group={label} aria-expanded={group === label} aria-controls={`nav-group-${index}`} onClick={() => setGroup(group === label ? '' : label)}><GroupIcon className="nav-group-icon" size={15} aria-hidden="true"/>{label}<ChevronDown className="nav-chevron" size={14} aria-hidden="true"/></button><div id={`nav-group-${index}`} className="nav-dropdown" hidden={group !== label}><div className="nav-dropdown-intro"><span className="nav-intro-icon"><GroupIcon size={21} aria-hidden="true"/></span><span><strong>{label}</strong><small>{description}</small></span></div>{links.map(([url, text, copy, Icon],i) => <NavLink key={url} to={url} aria-label={text} style={{'--link-order':i}}><span className="nav-item-icon"><Icon size={18} aria-hidden="true"/></span><span className="nav-item-copy"><strong>{text}</strong><small>{copy}</small></span><ArrowUpRight className="nav-item-arrow" size={15} aria-hidden="true"/></NavLink>)}</div></div>)}<NavLink to="/status">Check Status</NavLink><NavLink to="/shreeexpolive" style={{ color: "#38bdf8", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: "4px" }}>🚀 Shree Expo 2027</NavLink><NavLink className="nav-register" to="/register">Register Now <ArrowUpRight size={16} /></NavLink></nav></div></header></>;
 }

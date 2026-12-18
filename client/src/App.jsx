@@ -174,10 +174,24 @@ export default function App() {
           path="/register"
           element={
             <Register
+              key="register-otp"
               settings={settings}
               loading={loading}
               settingsError={settingsError}
               reloadSettings={reload}
+            />
+          }
+        />
+        <Route
+          path="/direct-register"
+          element={
+            <Register
+              key="register-direct"
+              settings={settings}
+              loading={loading}
+              settingsError={settingsError}
+              reloadSettings={reload}
+              skipOtp
             />
           }
         />
