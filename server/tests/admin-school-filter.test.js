@@ -50,6 +50,21 @@ test("registrationQuery combines status, school, and search cleanly with $and", 
   assert.equal(q.$and.length, 3);
 });
 
+test("recordFilters and registrationQuery filter direct (without OTP) vs OTP registrations", () => {
+  assert.equal(recordFilters({ registrationMode: "DIRECT" }).registrationMode, "direct");
+  assert.equal(recordFilters({ registrationMode: "otp" }).registrationMode, "otp");
+  assert.throws(
+    () => recordFilters({ registrationMode: "invalid" }),
+    (err) => err.status === 400
+  );
+
+  const directQ = registrationQuery(recordFilters({ registrationMode: "direct" }));
+  assert.deepEqual(directQ.$and, [{ registrationMode: "direct" }]);
+
+  const otpQ = registrationQuery(recordFilters({ registrationMode: "otp" }));
+  assert.deepEqual(otpQ.$and, [{ registrationMode: { $ne: "direct" } }]);
+});
+
 test("admitCardExportData outputs exact required and optional headers and row mapping", () => {
   const { columns, rows } = admitCardExportData([
     {

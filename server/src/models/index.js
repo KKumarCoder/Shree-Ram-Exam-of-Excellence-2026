@@ -72,6 +72,12 @@ export const Registration = model(
       whatsappConsent: { type: Boolean, default: true },
       whatsappConsentAt: { type: Date, default: null },
       whatsappConsentSource: { type: String, default: "web_registration" },
+      registrationMode: {
+        type: String,
+        enum: ["otp", "direct"],
+        default: "otp",
+        index: true,
+      },
       email: { type: String, default: "", lowercase: true, trim: true },
       verifiedEmail: { type: String, default: "" },
       address: { type: String, required: true },

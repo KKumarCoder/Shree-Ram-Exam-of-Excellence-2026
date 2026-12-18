@@ -25,6 +25,7 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
   const [search, setSearch] = useState("");
   const [school, setSchool] = useState("");
   const [studentClass, setStudentClass] = useState("");
+  const [registrationMode, setRegistrationMode] = useState("");
   const [downloading, setDownloading] = useState({});
   const [sendingWa, setSendingWa] = useState({});
   const [sentWa, setSentWa] = useState({});
@@ -38,6 +39,7 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
         params: {
           school: school || undefined,
           studentClass: studentClass || undefined,
+          registrationMode: registrationMode || undefined,
           search: search.trim() || undefined,
         },
         responseType: "blob",
@@ -46,6 +48,7 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
       const parts = [
         school ? school.toLowerCase() : "",
         studentClass ? `class-${studentClass}` : "",
+        registrationMode === "direct" ? "without-otp" : registrationMode === "otp" ? "with-otp" : "",
       ].filter(Boolean);
       const suffix = parts.length ? `-${parts.join("-")}` : "";
       downloadBlob(r.data, `shree-admit-cards${suffix}.${format}`);
@@ -65,7 +68,8 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
     targetPage = page,
     targetSchool = school,
     targetClass = studentClass,
-    targetSearch = search
+    targetSearch = search,
+    targetMode = registrationMode
   ) => {
     setLoading(true);
     try {
@@ -75,6 +79,7 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
           search: targetSearch || undefined,
           school: targetSchool || undefined,
           studentClass: targetClass || undefined,
+          registrationMode: targetMode || undefined,
           page: targetPage,
           limit: 25,
         },
@@ -90,8 +95,8 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
   };
 
   useEffect(() => {
-    fetchEligibleStudents(page, school, studentClass, search);
-  }, [page, school, studentClass]);
+    fetchEligibleStudents(page, school, studentClass, search, registrationMode);
+  }, [page, school, studentClass, registrationMode]);
 
   const handleDownload = async (id, regNumber) => {
     setDownloading((prev) => ({ ...prev, [id]: true }));
@@ -169,7 +174,7 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
           <button
             type="button"
             className="erp-btn-soft"
-            onClick={() => fetchEligibleStudents(page, school, studentClass, search)}
+            onClick={() => fetchEligibleStudents(page, school, studentClass, search, registrationMode)}
             disabled={loading}
           >
             <RefreshCcw size={15} className={loading ? "admin-spin" : ""} />
@@ -248,7 +253,7 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
             onSubmit={(e) => {
               e.preventDefault();
               if (page !== 1) setPage(1);
-              else fetchEligibleStudents(1, school, studentClass, search);
+              else fetchEligibleStudents(1, school, studentClass, search, registrationMode);
             }}
             style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}
           >
@@ -299,6 +304,26 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
                 </option>
               ))}
             </select>
+            <select
+              aria-label="Filter by registration mode"
+              value={registrationMode}
+              onChange={(e) => {
+                setRegistrationMode(e.target.value);
+                setPage(1);
+              }}
+              style={{
+                padding: "8px 12px",
+                border: "1px solid var(--erp-border)",
+                borderRadius: "var(--erp-radius-button)",
+                fontSize: "0.84rem",
+                background: "var(--erp-surface, #fff)",
+                color: "var(--erp-text, inherit)",
+              }}
+            >
+              <option value="">All Modes (OTP + Direct)</option>
+              <option value="direct">Without OTP (Direct)</option>
+              <option value="otp">With WhatsApp OTP</option>
+            </select>
             <input
               type="text"
               value={search}
@@ -314,18 +339,19 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
             <button type="submit" className="erp-btn-cta" style={{ padding: "8px 14px" }}>
               <Search size={15} />
             </button>
-            {(school || studentClass || search) && (
+            {(school || studentClass || registrationMode || search) && (
               <button
                 type="button"
                 className="erp-btn-soft"
                 onClick={() => {
-                  const alreadyClear = page === 1 && !school && !studentClass;
+                  const alreadyClear = page === 1 && !school && !studentClass && !registrationMode;
                   setSchool("");
                   setStudentClass("");
+                  setRegistrationMode("");
                   setSearch("");
                   setPage(1);
                   if (alreadyClear) {
-                    fetchEligibleStudents(1, "", "", "");
+                    fetchEligibleStudents(1, "", "", "", "");
                   }
                 }}
               >
@@ -364,7 +390,26 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
                 items.map((student) => (
                   <tr key={student.id}>
                     <td>
-                      <div className="erp-student-name-cell">{student.studentName}</div>
+                      <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+                        <div className="erp-student-name-cell">{student.studentName}</div>
+                        {student.registrationMode === "direct" && (
+                          <span
+                            style={{
+                              display: "inline-block",
+                              fontSize: "0.66rem",
+                              fontWeight: 800,
+                              padding: "1px 6px",
+                              borderRadius: "4px",
+                              background: "#FEF3C7",
+                              color: "#92400E",
+                              border: "1px solid #FDE68A",
+                            }}
+                            title="Registered via Direct Without-OTP Form"
+                          >
+                            Direct (No OTP)
+                          </span>
+                        )}
+                      </div>
                       <small style={{ color: "var(--erp-text-muted)" }}>{student.currentSchool}</small>
                     </td>
                     <td>

@@ -65,6 +65,7 @@ const initialFilters = {
   studentClass: "",
   course: "",
   school: "",
+  registrationMode: "",
   from: "",
   to: "",
   limit: 5,
@@ -636,6 +637,18 @@ export function AdminRecords({
           </select>
         </label>
         <label>
+          <span>Registration Mode</span>
+          <select
+            aria-label="Filter by registration mode"
+            value={filters.registrationMode}
+            onChange={(e) => change("registrationMode", e.target.value)}
+          >
+            <option value="">All (OTP + Without OTP)</option>
+            <option value="direct">Without OTP (Direct)</option>
+            <option value="otp">With WhatsApp OTP</option>
+          </select>
+        </label>
+        <label>
           <span>From date (IST)</span>
           <input
             type="date"
@@ -742,9 +755,28 @@ export function AdminRecords({
               return (
                 <tr key={id} className={processing ? "row-processing" : ""}>
                   <td>
-                    <strong>
-                      {student?.studentName || "Student unavailable"}
-                    </strong>
+                    <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+                      <strong>
+                        {student?.studentName || "Student unavailable"}
+                      </strong>
+                      {student?.registrationMode === "direct" && (
+                        <span
+                          style={{
+                            display: "inline-block",
+                            fontSize: "0.66rem",
+                            fontWeight: 800,
+                            padding: "1px 6px",
+                            borderRadius: "4px",
+                            background: "#FEF3C7",
+                            color: "#92400E",
+                            border: "1px solid #FDE68A",
+                          }}
+                          title="Registered via Direct Without-OTP Form"
+                        >
+                          Direct (No OTP)
+                        </span>
+                      )}
+                    </div>
                     <small>
                       {payments
                         ? `Class ${student?.studentClass || "—"} · ${student?.applicationRef || "—"}`

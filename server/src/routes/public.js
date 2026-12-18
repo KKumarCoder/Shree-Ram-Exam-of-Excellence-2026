@@ -140,6 +140,7 @@ const safeRegistration = (s) => ({
   guardianPhone: s.guardianPhone,
   verifiedMobile: s.verifiedMobile || (s.verifiedAt ? s.guardianPhone : ""),
   whatsappConsent: s.whatsappConsent ?? true,
+  registrationMode: s.registrationMode || "otp",
   email: s.email,
   notificationStatus: s.notificationStatus,
   verificationExpiresAt: s.verificationExpiresAt,
@@ -289,6 +290,10 @@ r.post("/registrations/start", async (req, res) => {
     if (data.state) existing.state = data.state;
     if (data.pincode) existing.pincode = data.pincode;
     if (data.address) existing.address = data.address;
+    if (data.registrationMode === "direct") {
+      existing.registrationMode = "direct";
+      existing.whatsappConsentSource = "direct_no_otp";
+    }
     await existing.save();
 
     return res.status(201).json({
@@ -316,7 +321,9 @@ r.post("/registrations/start", async (req, res) => {
     paymentStatus: "not_submitted",
     whatsappConsent: data.whatsappConsent ?? true,
     whatsappConsentAt: now,
-    whatsappConsentSource: "web_registration",
+    whatsappConsentSource:
+      data.registrationMode === "direct" ? "direct_no_otp" : "web_registration",
+    registrationMode: data.registrationMode === "direct" ? "direct" : "otp",
     verifiedMobile: data.guardianPhone,
     statusHistory: [
       {

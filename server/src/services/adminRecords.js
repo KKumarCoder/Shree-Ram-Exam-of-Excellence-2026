@@ -21,6 +21,7 @@ export const schoolFilters = [
   "SRPS_ALL",
   "OTHER",
 ];
+export const registrationModes = ["otp", "direct"];
 const SRPS_SHORT_REGEX = /\bS\.?\s*R\.?\s*P\.?\s*S\.?\b/i;
 const SRPS_FULL_REGEX = /SHR(?:EE|I)\s+RAM(?:\s+PUBLIC)?\s+SCHOOL/i;
 
@@ -62,6 +63,11 @@ export function recordFilters(query, payments = false) {
   const school = String(query.school || "").trim().toUpperCase();
   if (school && !schoolFilters.includes(school))
     throw invalid("Choose a valid school filter.");
+  const registrationMode = String(query.registrationMode || "")
+    .trim()
+    .toLowerCase();
+  if (registrationMode && !registrationModes.includes(registrationMode))
+    throw invalid("Choose a valid registration mode.");
   const mode = String(query.mode || "").trim().toLowerCase();
   if (mode && !["manual", "razorpay"].includes(mode))
     throw invalid("Choose a valid payment mode.");
@@ -96,6 +102,7 @@ export function recordFilters(query, payments = false) {
     studentClass,
     course,
     school,
+    registrationMode,
     mode,
     date,
     page,
@@ -155,6 +162,11 @@ export function registrationQuery(filters) {
   }
   if (studentClass) q.studentClass = studentClass;
   if (course) q.course = course;
+  if (filters.registrationMode === "direct") {
+    andClauses.push({ registrationMode: "direct" });
+  } else if (filters.registrationMode === "otp") {
+    andClauses.push({ registrationMode: { $ne: "direct" } });
+  }
   const schoolCond = buildSchoolCondition(school, "currentSchool");
   if (schoolCond) andClauses.push(schoolCond);
   if (Object.keys(date).length) q.createdAt = date;
@@ -196,6 +208,11 @@ export function paymentPipeline(filters) {
     pipeline.push({ $match: { "student.studentClass": studentClass } });
   const schoolCond = buildSchoolCondition(school, "student.currentSchool");
   if (schoolCond) pipeline.push({ $match: schoolCond });
+  if (filters.registrationMode === "direct") {
+    pipeline.push({ $match: { "student.registrationMode": "direct" } });
+  } else if (filters.registrationMode === "otp") {
+    pipeline.push({ $match: { "student.registrationMode": { $ne: "direct" } } });
+  }
   if (search)
     pipeline.push({
       $match: {
@@ -232,6 +249,7 @@ export function paymentPipeline(filters) {
         email: "$student.email",
         applicationRef: "$student.applicationRef",
         registrationNumber: "$student.registrationNumber",
+        registrationMode: { $ifNull: ["$student.registrationMode", "otp"] },
         status: "$student.status",
       },
     },

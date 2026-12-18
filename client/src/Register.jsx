@@ -590,6 +590,7 @@ export function Register({ settings, loading, settingsError, reloadSettings, ski
           ...form,
           whatsappConsent: true,
           mobileVerificationToken,
+          registrationMode: skipOtp ? "direct" : "otp",
           address: synthesizedAddress,
         };
 

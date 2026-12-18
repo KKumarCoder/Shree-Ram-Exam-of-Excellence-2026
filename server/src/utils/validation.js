@@ -104,6 +104,7 @@ export const startObjectSchema = z
       ),
     whatsappConsent: z.boolean().optional().default(true),
     mobileVerificationToken: z.string().optional().default(""),
+    registrationMode: z.enum(["otp", "direct"]).optional().default("otp"),
     consent: z.literal(true),
   })
   .strict();
