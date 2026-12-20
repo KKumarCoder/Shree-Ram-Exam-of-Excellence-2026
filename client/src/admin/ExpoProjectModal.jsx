@@ -194,16 +194,58 @@ export function ExpoProjectModal({ item, canWrite = true, onClose, onUpdated }) 
       onClick={() => !saving && !uploading && onClose?.()}
     >
       <div
-        className="admin-modal-card crud-modal"
+        className="admin-modal-dialog crud-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="expo-project-modal-title"
         onClick={(e) => e.stopPropagation()}
-        style={{ maxWidth: "700px", width: "95%", maxHeight: "90vh", overflowY: "auto" }}
+        style={{
+          maxWidth: "700px",
+          width: "95%",
+          maxHeight: "90vh",
+          overflowY: "auto",
+          background: "#ffffff",
+          color: "#0f172a",
+          borderRadius: "16px",
+          boxShadow: "0 24px 60px rgba(15, 23, 42, 0.28)",
+          border: "1px solid #e2e8f0",
+        }}
       >
-        <div className="admin-modal-head">
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            <FolderKanban size={20} color="#0369a1" />
+        <div
+          className="admin-modal-head"
+          style={{
+            background: "#f8fafc",
+            borderBottom: "1px solid #e2e8f0",
+            padding: "16px 22px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            <div
+              style={{
+                width: "38px",
+                height: "38px",
+                borderRadius: "10px",
+                background: "#e0f2fe",
+                color: "#0369a1",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                flexShrink: 0,
+              }}
+            >
+              <FolderKanban size={20} />
+            </div>
             <div>
-              <h3 style={{ margin: 0 }}>Project Info</h3>
-              <p style={{ margin: 0, fontSize: "0.82rem", opacity: 0.8 }}>
+              <h3
+                id="expo-project-modal-title"
+                style={{ margin: 0, fontSize: "1.1rem", fontWeight: 800, color: "#0f172a" }}
+              >
+                Project Info
+              </h3>
+              <p style={{ margin: "2px 0 0", fontSize: "0.8rem", color: "#475569", fontWeight: 600 }}>
                 {item.studentName} · {item.studentClass} ·{" "}
                 {item.registrationNumber || "PENDING"}
               </p>
@@ -215,16 +257,17 @@ export function ExpoProjectModal({ item, canWrite = true, onClose, onUpdated }) 
             disabled={saving || uploading}
             onClick={onClose}
             aria-label="Close"
+            style={{ color: "#475569" }}
           >
             <X size={18} />
           </button>
         </div>
 
-        <form onSubmit={handleSave} className="admin-modal-body" style={{ padding: "18px 22px", display: "grid", gap: "16px" }}>
+        <form onSubmit={handleSave} className="admin-modal-body" style={{ padding: "20px 22px", display: "grid", gap: "16px", background: "#ffffff" }}>
           <div>
             <label
               htmlFor="expo-project-title"
-              style={{ display: "block", fontSize: "0.82rem", fontWeight: 700, marginBottom: "5px" }}
+              style={{ display: "block", fontSize: "0.82rem", fontWeight: 700, marginBottom: "6px", color: "#1e293b" }}
             >
               Project Title
             </label>
@@ -237,14 +280,22 @@ export function ExpoProjectModal({ item, canWrite = true, onClose, onUpdated }) 
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g., Smart Solar Irrigation Robot"
               className="admin-input"
-              style={{ width: "100%", padding: "9px 12px" }}
+              style={{
+                width: "100%",
+                padding: "10px 12px",
+                borderRadius: "10px",
+                border: "1px solid #cbd5e1",
+                background: "#ffffff",
+                color: "#0f172a",
+                fontSize: "0.9rem",
+              }}
             />
           </div>
 
           <div>
             <label
               htmlFor="expo-project-desc"
-              style={{ display: "block", fontSize: "0.82rem", fontWeight: 700, marginBottom: "5px" }}
+              style={{ display: "block", fontSize: "0.82rem", fontWeight: 700, marginBottom: "6px", color: "#1e293b" }}
             >
               Project Description / Notes
             </label>
@@ -257,16 +308,26 @@ export function ExpoProjectModal({ item, canWrite = true, onClose, onUpdated }) 
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Brief summary, components used, judge notes, table number, etc."
               className="admin-input"
-              style={{ width: "100%", padding: "9px 12px", resize: "vertical" }}
+              style={{
+                width: "100%",
+                padding: "10px 12px",
+                borderRadius: "10px",
+                border: "1px solid #cbd5e1",
+                background: "#ffffff",
+                color: "#0f172a",
+                fontSize: "0.9rem",
+                resize: "vertical",
+              }}
             />
           </div>
 
           {/* Relevant Links */}
           <div
             style={{
-              border: "1px solid var(--border, #e2e8f0)",
-              borderRadius: "10px",
-              padding: "12px",
+              background: "#f8fafc",
+              border: "1px solid #e2e8f0",
+              borderRadius: "12px",
+              padding: "14px",
             }}
           >
             <div
@@ -276,10 +337,11 @@ export function ExpoProjectModal({ item, canWrite = true, onClose, onUpdated }) 
                 gap: "6px",
                 fontWeight: 700,
                 fontSize: "0.85rem",
-                marginBottom: "8px",
+                color: "#0f172a",
+                marginBottom: "10px",
               }}
             >
-              <Link2 size={15} /> Relevant Links ({links.length}/10)
+              <Link2 size={15} color="#0369a1" /> Relevant Links ({links.length}/10)
             </div>
 
             {links.length > 0 && (
@@ -378,9 +440,10 @@ export function ExpoProjectModal({ item, canWrite = true, onClose, onUpdated }) 
           {/* Relevant Images */}
           <div
             style={{
-              border: "1px solid var(--border, #e2e8f0)",
-              borderRadius: "10px",
-              padding: "12px",
+              background: "#f8fafc",
+              border: "1px solid #e2e8f0",
+              borderRadius: "12px",
+              padding: "14px",
             }}
           >
             <div
@@ -400,9 +463,10 @@ export function ExpoProjectModal({ item, canWrite = true, onClose, onUpdated }) 
                   gap: "6px",
                   fontWeight: 700,
                   fontSize: "0.85rem",
+                  color: "#0f172a",
                 }}
               >
-                <ImageIcon size={15} /> Project Images ({images.length}/10)
+                <ImageIcon size={15} color="#0369a1" /> Project Images ({images.length}/10)
               </div>
 
               {canWrite && (
@@ -459,7 +523,7 @@ export function ExpoProjectModal({ item, canWrite = true, onClose, onUpdated }) 
             </div>
 
             {images.length === 0 ? (
-              <p style={{ margin: 0, fontSize: "0.8rem", opacity: 0.7 }}>
+              <p style={{ margin: 0, fontSize: "0.82rem", color: "#64748b" }}>
                 No project images uploaded yet. Upload JPEG/PNG photos (max 5MB each).
               </p>
             ) : (
@@ -561,7 +625,16 @@ export function ExpoProjectModal({ item, canWrite = true, onClose, onUpdated }) 
             )}
           </div>
 
-          <div className="crud-modal-actions" style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+          <div
+            className="crud-modal-actions"
+            style={{
+              display: "flex",
+              justifyContent: "flex-end",
+              gap: "10px",
+              paddingTop: "8px",
+              borderTop: "1px solid #e2e8f0",
+            }}
+          >
             <button
               type="button"
               className="btn light"
