@@ -20,10 +20,14 @@ import {
   Banknote,
   Camera,
   Upload,
+  FolderKanban,
+  Link2,
+  Image as ImageIcon,
 } from "lucide-react";
 import { api, downloadBlob } from "../api.js";
 import { notify } from "../notifications.js";
 import { CameraPhotoModal, normalizePhotoFile } from "../CameraPhotoModal.jsx";
+import { ExpoProjectModal } from "./ExpoProjectModal.jsx";
 
 const CLASS_OPTIONS = [
   "Class 1",
@@ -107,6 +111,7 @@ export function ShreeExpoView({ canWrite = true, canVerify = false }) {
   // Modals & Action States
   const [viewTarget, setViewTarget] = useState(null);
   const [viewPhotoUrl, setViewPhotoUrl] = useState("");
+  const [projectTarget, setProjectTarget] = useState(null);
   const [editTarget, setEditTarget] = useState(null);
   const [addOpen, setAddOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -652,6 +657,7 @@ export function ShreeExpoView({ canWrite = true, canVerify = false }) {
                 <th>Participant</th>
                 <th>Reg ID / Payment</th>
                 <th>Class</th>
+                <th>Project Info</th>
                 <th>Contact &amp; Address</th>
                 <th>Status &amp; Admit Card</th>
                 <th>Actions</th>
@@ -660,14 +666,14 @@ export function ShreeExpoView({ canWrite = true, canVerify = false }) {
             <tbody>
               {loading && data.items.length === 0 ? (
                 <tr>
-                  <td colSpan={6} style={{ textAlign: "center", padding: "36px" }}>
+                  <td colSpan={7} style={{ textAlign: "center", padding: "36px" }}>
                     <Loader2 size={18} className="admin-spin" /> Loading
                     ShreeExpo participants…
                   </td>
                 </tr>
               ) : data.items.length === 0 ? (
                 <tr>
-                  <td colSpan={6} style={{ textAlign: "center", padding: "36px" }}>
+                  <td colSpan={7} style={{ textAlign: "center", padding: "36px" }}>
                     No ShreeExpo participants match these filters yet.
                   </td>
                 </tr>
@@ -695,6 +701,88 @@ export function ShreeExpoView({ canWrite = true, canVerify = false }) {
                         </small>
                       </td>
                       <td>{item.studentClass}</td>
+                      <td style={{ minWidth: "165px", maxWidth: "220px" }}>
+                        <div style={{ display: "flex", flexDirection: "column", gap: "4px", alignItems: "flex-start" }}>
+                          {item.projectTitle ? (
+                            <strong
+                              style={{
+                                fontSize: "0.82rem",
+                                color: "var(--erp-navy, #0f172a)",
+                                display: "-webkit-box",
+                                WebkitLineClamp: 2,
+                                WebkitBoxOrient: "vertical",
+                                overflow: "hidden",
+                              }}
+                              title={item.projectTitle}
+                            >
+                              {item.projectTitle}
+                            </strong>
+                          ) : (
+                            <small style={{ opacity: 0.65 }}>No project added</small>
+                          )}
+                          <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", alignItems: "center" }}>
+                            {(item.projectImages?.length || 0) > 0 && (
+                              <span
+                                style={{
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: "3px",
+                                  fontSize: "0.7rem",
+                                  fontWeight: 700,
+                                  color: "#0369a1",
+                                  background: "#e0f2fe",
+                                  padding: "1px 6px",
+                                  borderRadius: "4px",
+                                }}
+                              >
+                                <ImageIcon size={11} /> {item.projectImages.length}
+                              </span>
+                            )}
+                            {(item.projectLinks?.length || 0) > 0 && (
+                              <span
+                                style={{
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: "3px",
+                                  fontSize: "0.7rem",
+                                  fontWeight: 700,
+                                  color: "#15803d",
+                                  background: "#dcfce7",
+                                  padding: "1px 6px",
+                                  borderRadius: "4px",
+                                }}
+                              >
+                                <Link2 size={11} /> {item.projectLinks.length}
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => setProjectTarget(item)}
+                              style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: "4px",
+                                fontSize: "0.72rem",
+                                fontWeight: 700,
+                                color: "#0369a1",
+                                background: "transparent",
+                                border: "1px solid rgba(3, 105, 161, 0.35)",
+                                borderRadius: "6px",
+                                padding: "2px 7px",
+                                cursor: "pointer",
+                              }}
+                              title="View / Edit Project Info, Images & Links"
+                            >
+                              <FolderKanban size={12} />
+                              {item.projectTitle ||
+                              item.projectImages?.length ||
+                              item.projectLinks?.length
+                                ? "Open"
+                                : "+ Add"}
+                            </button>
+                          </div>
+                        </div>
+                      </td>
                       <td>
                         <strong>{item.phone}</strong>
                         <small>{item.address}</small>
@@ -1532,6 +1620,28 @@ export function ShreeExpoView({ canWrite = true, canVerify = false }) {
             </div>
           </div>
         </div>
+      )}
+      {projectTarget && (
+        <ExpoProjectModal
+          item={projectTarget}
+          canWrite={canWrite}
+          onClose={() => setProjectTarget(null)}
+          onUpdated={(updated) => {
+            if (!updated?._id) return;
+            setProjectTarget((prev) =>
+              prev && prev._id === updated._id ? updated : prev
+            );
+            setData((prev) => ({
+              ...prev,
+              items: prev.items.map((row) =>
+                row._id === updated._id ? updated : row
+              ),
+            }));
+            if (viewTarget?._id === updated._id) {
+              setViewTarget(updated);
+            }
+          }}
+        />
       )}
       <CameraPhotoModal
         open={cameraOpen}

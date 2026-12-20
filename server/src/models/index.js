@@ -594,6 +594,24 @@ export const ExpoRegistration = model(
       },
       admitCardSentAt: { type: Date, default: null },
       admitCardError: { type: String, default: "" },
+      projectTitle: { type: String, default: "", trim: true },
+      projectDescription: { type: String, default: "", trim: true },
+      projectLinks: [
+        {
+          label: { type: String, default: "", trim: true },
+          url: { type: String, required: true, trim: true },
+        },
+      ],
+      projectImages: [
+        {
+          publicId: { type: String, required: true },
+          provider: { type: String, default: "cloudinary" },
+          format: { type: String, default: "jpg" },
+          contentType: { type: String, default: "image/jpeg" },
+          caption: { type: String, default: "", trim: true },
+          uploadedAt: { type: Date, default: Date.now },
+        },
+      ],
     },
     { timestamps: true }
   )

@@ -8,6 +8,7 @@ import { safeCsv } from "../utils/validation.js";
 import { memoryUpload, validateUpload } from "../utils/uploads.js";
 import {
   uploadMedia,
+  downloadMedia,
   deleteMedia,
   studentPhoto,
 } from "../services/media.js";
@@ -19,6 +20,41 @@ const expoAdminPhotoUpload = memoryUpload("photo", 5, [
   "image/jpeg",
   "image/png",
 ]);
+const expoProjectImageUpload = memoryUpload("image", 5, [
+  "image/jpeg",
+  "image/png",
+]);
+
+function normalizeProjectLinks(rawLinks) {
+  if (!Array.isArray(rawLinks)) return [];
+  const cleaned = [];
+  for (const entry of rawLinks) {
+    if (!entry) continue;
+    const rawUrl = String(entry.url || "").trim();
+    if (!rawUrl) continue;
+    let parsed;
+    try {
+      parsed = new URL(rawUrl);
+    } catch {
+      throw Object.assign(
+        new Error(`Invalid project link URL: ${rawUrl}`),
+        { status: 400 }
+      );
+    }
+    if (!["http:", "https:"].includes(parsed.protocol)) {
+      throw Object.assign(
+        new Error("Project links must start with http:// or https://"),
+        { status: 400 }
+      );
+    }
+    cleaned.push({
+      label: String(entry.label || "").trim().slice(0, 80),
+      url: parsed.toString().slice(0, 500),
+    });
+    if (cleaned.length >= 10) break;
+  }
+  return cleaned;
+}
 
 function escapeRegex(value = "") {
   return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -59,6 +95,7 @@ function buildExpoFilter(query = {}) {
       { address: rx },
       { razorpayPaymentId: rx },
       { razorpayOrderId: rx },
+      { projectTitle: rx },
     ];
   }
   return q;
@@ -291,6 +328,8 @@ router.get("/export.csv", async (req, res) => {
     "Order ID",
     "WhatsApp Admit Card",
     "Photo Uploaded",
+    "Project Title",
+    "Project Links",
     "Check-In (IST)",
     "Created At",
   ];
@@ -314,6 +353,10 @@ router.get("/export.csv", async (req, res) => {
         r.razorpayOrderId || "",
         r.admitCardWhatsAppStatus || "PENDING",
         r.photo?.publicId ? "YES" : "NO",
+        r.projectTitle || "",
+        Array.isArray(r.projectLinks)
+          ? r.projectLinks.map((l) => l.url).filter(Boolean).join(" | ")
+          : "",
         r.checkInAt
           ? new Date(r.checkInAt).toLocaleString("en-IN", {
               timeZone: "Asia/Kolkata",
@@ -598,6 +641,157 @@ router.post("/:id/photo", writable, expoAdminPhotoUpload, async (req, res) => {
   res.json({
     success: true,
     message: "Participant photo updated successfully.",
+    item: doc,
+  });
+});
+
+/**
+ * 5d. Update Student Project Info (Title, Description, Links)
+ * PATCH /api/admin/expo/:id/project
+ */
+router.patch("/:id/project", writable, async (req, res) => {
+  const doc = await ExpoRegistration.findById(req.params.id);
+  if (!doc) {
+    return res.status(404).json({ error: "Expo participant record not found." });
+  }
+
+  const { projectTitle, projectDescription, projectLinks } = req.body || {};
+
+  if (projectTitle !== undefined) {
+    doc.projectTitle = String(projectTitle || "").trim().slice(0, 160);
+  }
+  if (projectDescription !== undefined) {
+    doc.projectDescription = String(projectDescription || "").trim().slice(0, 2000);
+  }
+  if (projectLinks !== undefined) {
+    doc.projectLinks = normalizeProjectLinks(projectLinks);
+  }
+
+  await doc.save();
+
+  await Audit.create({
+    actor: String(req.admin._id),
+    action: "EXPO_PROJECT_UPDATED",
+    details: {
+      expoRegistrationId: String(doc._id),
+      registrationNumber: doc.registrationNumber || "DRAFT",
+      projectTitle: doc.projectTitle,
+      linkCount: doc.projectLinks.length,
+    },
+  });
+
+  res.json({
+    success: true,
+    message: "Project info saved successfully.",
+    item: doc,
+  });
+});
+
+/**
+ * 5e. Upload Relevant Project Image (max 10 per participant)
+ * POST /api/admin/expo/:id/project/images
+ */
+router.post(
+  "/:id/project/images",
+  writable,
+  expoProjectImageUpload,
+  async (req, res) => {
+    const doc = await ExpoRegistration.findById(req.params.id);
+    if (!doc) {
+      return res.status(404).json({ error: "Expo participant record not found." });
+    }
+    if ((doc.projectImages || []).length >= 10) {
+      return res.status(400).json({
+        error: "Maximum 10 project images allowed per participant.",
+      });
+    }
+
+    const metadata = await validateUpload(req.file, "photos");
+    const uploaded = await uploadMedia(req.file.buffer, metadata);
+    const caption = String(req.body?.caption || "").trim().slice(0, 120);
+
+    doc.projectImages.push({
+      publicId: uploaded.publicId,
+      provider: uploaded.provider || "cloudinary",
+      format: uploaded.format || metadata.format || "jpg",
+      contentType: uploaded.contentType || metadata.contentType || "image/jpeg",
+      caption,
+      uploadedAt: new Date(),
+    });
+
+    await doc.save();
+    const addedImage = doc.projectImages[doc.projectImages.length - 1];
+
+    await Audit.create({
+      actor: String(req.admin._id),
+      action: "EXPO_PROJECT_IMAGE_ADDED",
+      details: {
+        expoRegistrationId: String(doc._id),
+        registrationNumber: doc.registrationNumber || "DRAFT",
+        imageId: String(addedImage._id),
+      },
+    });
+
+    res.status(201).json({
+      success: true,
+      message: "Project image uploaded successfully.",
+      item: doc,
+      image: addedImage,
+    });
+  }
+);
+
+/**
+ * 5f. Fetch Project Image (Admin Preview)
+ * GET /api/admin/expo/:id/project/images/:imageId
+ */
+router.get("/:id/project/images/:imageId", async (req, res) => {
+  const doc = await ExpoRegistration.findById(req.params.id);
+  if (!doc) {
+    return res.status(404).json({ error: "Expo participant record not found." });
+  }
+  const imgDoc = doc.projectImages?.id(req.params.imageId);
+  if (!imgDoc?.publicId) {
+    return res.status(404).json({ error: "Project image not found." });
+  }
+  const buffer = await downloadMedia(imgDoc);
+  res
+    .set("Cache-Control", "private, no-store")
+    .set("Content-Type", imgDoc.contentType || "image/jpeg")
+    .send(buffer);
+});
+
+/**
+ * 5g. Delete Project Image
+ * DELETE /api/admin/expo/:id/project/images/:imageId
+ */
+router.delete("/:id/project/images/:imageId", writable, async (req, res) => {
+  const doc = await ExpoRegistration.findById(req.params.id);
+  if (!doc) {
+    return res.status(404).json({ error: "Expo participant record not found." });
+  }
+  const imgDoc = doc.projectImages?.id(req.params.imageId);
+  if (!imgDoc) {
+    return res.status(404).json({ error: "Project image not found." });
+  }
+  const removedMeta = imgDoc.toObject();
+  doc.projectImages.pull({ _id: req.params.imageId });
+  await doc.save();
+  await deleteMedia(removedMeta);
+
+  await Audit.create({
+    actor: String(req.admin._id),
+    action: "EXPO_PROJECT_IMAGE_DELETED",
+    details: {
+      expoRegistrationId: String(doc._id),
+      registrationNumber: doc.registrationNumber || "DRAFT",
+      imageId: String(req.params.imageId),
+    },
+  });
+
+  res.json({
+    success: true,
+    message: "Project image removed.",
     item: doc,
   });
 });
