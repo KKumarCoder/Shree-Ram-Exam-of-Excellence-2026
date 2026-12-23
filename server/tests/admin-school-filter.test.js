@@ -65,6 +65,20 @@ test("recordFilters and registrationQuery filter direct (without OTP) vs OTP reg
   assert.deepEqual(otpQ.$and, [{ registrationMode: { $ne: "direct" } }]);
 });
 
+test("recordFilters validates minPhoneCount filter for repeated mobile numbers", () => {
+  assert.equal(recordFilters({}).minPhoneCount, 0);
+  assert.equal(recordFilters({ minPhoneCount: "5" }).minPhoneCount, 5);
+  assert.equal(recordFilters({ minPhoneCount: "2" }).minPhoneCount, 2);
+  assert.throws(
+    () => recordFilters({ minPhoneCount: "1" }),
+    (err) => err.status === 400
+  );
+  assert.throws(
+    () => recordFilters({ minPhoneCount: "abc" }),
+    (err) => err.status === 400
+  );
+});
+
 test("admitCardExportData outputs exact required and optional headers and row mapping", () => {
   const { columns, rows } = admitCardExportData([
     {

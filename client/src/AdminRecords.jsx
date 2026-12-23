@@ -66,6 +66,7 @@ const initialFilters = {
   course: "",
   school: "",
   registrationMode: "",
+  minPhoneCount: "",
   from: "",
   to: "",
   limit: 5,
@@ -648,6 +649,22 @@ export function AdminRecords({
             <option value="otp">With WhatsApp OTP</option>
           </select>
         </label>
+        {!payments && (
+          <label>
+            <span>Same Mobile Count</span>
+            <select
+              aria-label="Filter by repeated mobile number count"
+              value={filters.minPhoneCount}
+              onChange={(e) => change("minPhoneCount", e.target.value)}
+            >
+              <option value="">All Mobile Numbers</option>
+              <option value="5">More than 4 (5+ same no.)</option>
+              <option value="4">4 or more (4+ same no.)</option>
+              <option value="3">3 or more (3+ same no.)</option>
+              <option value="2">Repeated (2+ same no.)</option>
+            </select>
+          </label>
+        )}
         <label>
           <span>From date (IST)</span>
           <input
@@ -899,7 +916,34 @@ export function AdminRecords({
                         )}
                       </td>
                       <td>
-                        {student.guardianPhone}
+                        <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+                          <span>{student.guardianPhone}</span>
+                          {student.phoneCount > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSearch(student.guardianPhone);
+                                change("search", student.guardianPhone);
+                              }}
+                              title={`Click to view all ${student.phoneCount} students registered with ${student.guardianPhone}`}
+                              style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: "3px",
+                                fontSize: "0.66rem",
+                                fontWeight: 800,
+                                padding: "1px 6px",
+                                borderRadius: "999px",
+                                cursor: "pointer",
+                                background: student.phoneCount >= 5 ? "#FEE2E2" : "#FEF3C7",
+                                color: student.phoneCount >= 5 ? "#B91C1C" : "#92400E",
+                                border: student.phoneCount >= 5 ? "1px solid #FECACA" : "1px solid #FDE68A",
+                              }}
+                            >
+                              {student.phoneCount} regs
+                            </button>
+                          )}
+                        </div>
                         <small>{student.email}</small>
                       </td>
                     </>

@@ -68,6 +68,15 @@ export function recordFilters(query, payments = false) {
     .toLowerCase();
   if (registrationMode && !registrationModes.includes(registrationMode))
     throw invalid("Choose a valid registration mode.");
+  const minPhoneCountRaw = String(query.minPhoneCount || "").trim();
+  let minPhoneCount = 0;
+  if (minPhoneCountRaw) {
+    const parsedCount = Number(minPhoneCountRaw);
+    if (!Number.isInteger(parsedCount) || parsedCount < 2 || parsedCount > 100) {
+      throw invalid("Choose a valid mobile count filter.");
+    }
+    minPhoneCount = parsedCount;
+  }
   const mode = String(query.mode || "").trim().toLowerCase();
   if (mode && !["manual", "razorpay"].includes(mode))
     throw invalid("Choose a valid payment mode.");
@@ -103,6 +112,7 @@ export function recordFilters(query, payments = false) {
     course,
     school,
     registrationMode,
+    minPhoneCount,
     mode,
     date,
     page,
@@ -183,6 +193,27 @@ export function registrationQuery(filters) {
   }
   if (andClauses.length) q.$and = andClauses;
   return q;
+}
+
+export async function getRepeatedPhoneCounts(minCount = 2, phones = null) {
+  const match = {
+    status: { $ne: "CANCELLED" },
+    applicationStatus: { $ne: "superseded" },
+    guardianPhone: phones ? { $in: phones } : { $exists: true, $ne: "" },
+  };
+  const pipeline = [
+    { $match: match },
+    { $group: { _id: "$guardianPhone", count: { $sum: 1 } } },
+  ];
+  if (minCount > 1) {
+    pipeline.push({ $match: { count: { $gte: minCount } } });
+  }
+  const groups = await Registration.aggregate(pipeline);
+  const map = new Map();
+  for (const g of groups) {
+    if (g._id) map.set(g._id, g.count);
+  }
+  return map;
 }
 export function paymentPipeline(filters) {
   const { status, date, search, studentClass, school, mode } = filters;

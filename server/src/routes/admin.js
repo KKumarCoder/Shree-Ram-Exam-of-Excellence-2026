@@ -6,6 +6,7 @@ import {
 import {
   recordFilters,
   registrationQuery,
+  getRepeatedPhoneCounts,
   listPayments,
   getAdminDashboardMetrics,
   getDuplicateGroupsReport,
@@ -112,21 +113,46 @@ r.get("/duplicates", verifier, async (req, res) => {
 });
 r.get("/registrations", async (req, res) => {
   const filters = recordFilters(req.query);
-  const { page, limit } = filters;
+  const { page, limit, minPhoneCount } = filters;
   const q = registrationQuery(filters);
+
+  let phoneCountsMap = new Map();
+  if (minPhoneCount > 0) {
+    phoneCountsMap = await getRepeatedPhoneCounts(minPhoneCount);
+    const matchingPhones = [...phoneCountsMap.keys()];
+    if (matchingPhones.length === 0) {
+      return res.json({ items: [], total: 0, page, pages: 0, limit });
+    }
+    q.$and = [...(q.$and || []), { guardianPhone: { $in: matchingPhones } }];
+  }
+
+  const sortOrder =
+    minPhoneCount > 0
+      ? { guardianPhone: 1, createdAt: -1, _id: -1 }
+      : { createdAt: -1, _id: -1 };
+
   const [docs, total] = await Promise.all([
     Registration.find(q)
       .populate("paymentId", "utr providerPaymentId mode amount status")
-      .sort({ createdAt: -1, _id: -1 })
+      .sort(sortOrder)
       .skip((page - 1) * limit)
       .limit(limit)
       .lean(),
     Registration.countDocuments(q),
   ]);
+
+  if (minPhoneCount === 0 && docs.length > 0) {
+    const pagePhones = [...new Set(docs.map((s) => s.guardianPhone).filter(Boolean))];
+    if (pagePhones.length > 0) {
+      phoneCountsMap = await getRepeatedPhoneCounts(1, pagePhones);
+    }
+  }
+
   res.json({
     items: docs.map((s) => ({
       ...safeRegistration(s),
       guardianPhone: s.guardianPhone,
+      phoneCount: phoneCountsMap.get(s.guardianPhone) || 1,
       email: s.email,
       createdAt: s.createdAt,
       payment: s.paymentId || null,

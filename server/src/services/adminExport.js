@@ -1,7 +1,12 @@
 import ExcelJS from 'exceljs';
 import PDFDocument from 'pdfkit';
 import { Registration, Payment } from '../models/index.js';
-import { recordFilters, registrationQuery, paymentPipeline } from './adminRecords.js';
+import {
+  recordFilters,
+  registrationQuery,
+  getRepeatedPhoneCounts,
+  paymentPipeline,
+} from './adminRecords.js';
 import { safeCsv } from '../utils/validation.js';
 
 const dateText = value => value ? new Date(value).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' }) : '';
@@ -83,9 +88,20 @@ export async function exportAdminRecords(req, res) {
   const { kind, format } = req.params;
   if (!['payments', 'registrations'].includes(kind) || !['xlsx', 'pdf', 'csv'].includes(format)) return res.status(400).json({ error: 'Choose a valid report format.' });
   const payments = kind === 'payments', filters = recordFilters(req.query, payments);
-  const records = payments
-    ? await Payment.aggregate([...paymentPipeline(filters), { $limit: 10001 }])
-    : await Registration.find(registrationQuery(filters)).sort({ createdAt: -1, _id: -1 }).limit(10001).lean();
+  let records;
+  if (payments) {
+    records = await Payment.aggregate([...paymentPipeline(filters), { $limit: 10001 }]);
+  } else {
+    const q = registrationQuery(filters);
+    let sortOrder = { createdAt: -1, _id: -1 };
+    if (filters.minPhoneCount > 0) {
+      const phoneCounts = await getRepeatedPhoneCounts(filters.minPhoneCount);
+      const matchingPhones = [...phoneCounts.keys()];
+      q.$and = [...(q.$and || []), { guardianPhone: { $in: matchingPhones } }];
+      sortOrder = { guardianPhone: 1, createdAt: -1, _id: -1 };
+    }
+    records = await Registration.find(q).sort(sortOrder).limit(10001).lean();
+  }
   if (records.length > 10000) return res.status(422).json({ error: 'This export exceeds 10,000 records. Narrow the date or status filters and try again.' });
   const { columns, rows } = reportData(records, payments);
   const title = payments ? 'Payment review' : 'Student registrations';
