@@ -103,7 +103,7 @@ app.post(
 app.use(express.json({ limit: "100kb" }));
 app.use(express.urlencoded({ extended: false, limit: "100kb" }));
 app.use("/api", (req, res, next) => { res.set("Cache-Control", "no-store"); next(); });
-const limiter = persistentLimiter('api', 120, 900);
+const limiter = persistentLimiter('api', setting('API_RATE_LIMIT', 300), 900);
 const sensitive = persistentLimiter('sensitive', setting('OTP_IP_LIMIT', 30), 900);
 const adminLoginLimiter = persistentLimiter('admin_login', isDev ? 1000 : setting('ADMIN_LOGIN_LIMIT', 30), 900);
 app.get("/api/health", (req, res) =>
@@ -128,7 +128,11 @@ app.use("/api/admin", (req, res, next) => {
   }
   next();
 });
-app.use("/api", limiter, publicRoutes);
+const publicApiLimiter = (req, res, next) =>
+  req.path.startsWith("/admin") || req.path === "/health"
+    ? next()
+    : limiter(req, res, next);
+app.use("/api", publicApiLimiter, publicRoutes);
 app.use("/api/expo", limiter, expoRoutes);
 app.use("/api/admin", adminRoutes);
 app.use((req, res) => res.status(404).json({ error: "Not found." }));
