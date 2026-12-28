@@ -41,10 +41,12 @@ import {
   ReminderLog,
   Challenge,
   ExpoRegistration,
+  Counter,
 } from "../models/index.js";
 import { issueToken, authenticate, adminRoles, randomToken } from "../middleware/auth.js";
 import { safeRegistration, publicSettings } from "./public.js";
 import { confirmRegistration } from "../services/confirm.js";
+import { notifyConfirmed } from "../services/notifications.js";
 import { admitPdf, applicationReceiptPdf } from "../services/pdf.js";
 import { parse, safeCsv } from "../utils/validation.js";
 import {
@@ -649,6 +651,7 @@ r.patch("/registrations/:id", writable, async (req, res) => {
   }
 
   // Status update
+  let newlyConfirmed = false;
   if (body.status !== undefined && body.status !== reg.status) {
     const newStatus = String(body.status).toUpperCase();
     if (!registrationStatuses.includes(newStatus)) {
@@ -670,6 +673,20 @@ r.patch("/registrations/:id", writable, async (req, res) => {
       reg.paymentStatus = "verified";
       reg.approvedAt = reg.approvedAt || new Date();
       if (!reg.admitToken) reg.admitToken = randomToken();
+      if (!reg.registrationNumber) {
+        const seq = await Counter.findOneAndUpdate(
+          { _id: "SHREE27" },
+          { $inc: { seq: 1 } },
+          { new: true, upsert: true, setDefaultsOnInsert: true },
+        );
+        reg.registrationNumber = `SHREE27-${seq.seq + 999}`;
+      }
+      if (oldStatus !== "CONFIRMED") {
+        reg.notificationStatus = "PENDING";
+        reg.notificationNextAttemptAt = new Date();
+        reg.notificationAttempts = 0;
+        newlyConfirmed = true;
+      }
     } else if (newStatus === "PAYMENT_UNDER_VERIFICATION") {
       reg.applicationStatus = "submitted";
       reg.paymentStatus = "under_review";
@@ -698,6 +715,26 @@ r.patch("/registrations/:id", writable, async (req, res) => {
   });
 
   await reg.save();
+
+  // Keep SHREE27 counter ahead of any manually assigned registration number to prevent E11000 errors.
+  const regMatch = /^SHREE27-(\d+)$/.exec(reg.registrationNumber || "");
+  if (regMatch) {
+    const numSeq = Number(regMatch[1]) - 999;
+    if (Number.isInteger(numSeq) && numSeq > 0) {
+      await Counter.updateOne(
+        { _id: "SHREE27" },
+        { $max: { seq: numSeq } },
+        { upsert: true },
+      ).catch(() => {});
+    }
+  }
+
+  // Auto-dispatch WhatsApp Admit Card when an admin manually confirms a student.
+  if (newlyConfirmed && reg.guardianPhone) {
+    notifyConfirmed(reg._id).catch((err) => {
+      console.error("[Admin] Manual confirm WhatsApp dispatch error:", err?.message);
+    });
+  }
 
   await Audit.create({
     actor: req.admin?.email || String(req.admin._id),
