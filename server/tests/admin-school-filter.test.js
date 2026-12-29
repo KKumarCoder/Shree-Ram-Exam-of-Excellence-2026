@@ -79,6 +79,18 @@ test("recordFilters validates minPhoneCount filter for repeated mobile numbers",
   );
 });
 
+test("recordFilters and registrationQuery filter by address / village across address fields", () => {
+  const filters = recordFilters({ address: "Kanhra" });
+  assert.equal(filters.address, "Kanhra");
+  const q = registrationQuery(filters);
+  assert.ok(Array.isArray(q.$and));
+  assert.equal(q.$and.length, 1);
+  assert.deepEqual(
+    q.$and[0].$or.map((c) => Object.keys(c)[0]),
+    ["address", "city", "district", "state", "pincode"]
+  );
+});
+
 test("admitCardExportData outputs exact required and optional headers and row mapping", () => {
   const { columns, rows } = admitCardExportData([
     {

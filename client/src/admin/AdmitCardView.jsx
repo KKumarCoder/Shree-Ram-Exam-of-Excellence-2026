@@ -23,6 +23,7 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
   const [pages, setPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [address, setAddress] = useState("");
   const [school, setSchool] = useState("");
   const [studentClass, setStudentClass] = useState("");
   const [registrationMode, setRegistrationMode] = useState("");
@@ -40,15 +41,23 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
           school: school || undefined,
           studentClass: studentClass || undefined,
           registrationMode: registrationMode || undefined,
+          address: address.trim() || undefined,
           search: search.trim() || undefined,
         },
         responseType: "blob",
         timeout: 60000,
       });
+      const safeAddr = address
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 24);
       const parts = [
         school ? school.toLowerCase() : "",
         studentClass ? `class-${studentClass}` : "",
         registrationMode === "direct" ? "without-otp" : registrationMode === "otp" ? "with-otp" : "",
+        safeAddr ? `addr-${safeAddr}` : "",
       ].filter(Boolean);
       const suffix = parts.length ? `-${parts.join("-")}` : "";
       downloadBlob(r.data, `shree-admit-cards${suffix}.${format}`);
@@ -69,7 +78,8 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
     targetSchool = school,
     targetClass = studentClass,
     targetSearch = search,
-    targetMode = registrationMode
+    targetMode = registrationMode,
+    targetAddress = address
   ) => {
     setLoading(true);
     try {
@@ -77,6 +87,7 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
         params: {
           status: "CONFIRMED",
           search: targetSearch || undefined,
+          address: targetAddress.trim() || undefined,
           school: targetSchool || undefined,
           studentClass: targetClass || undefined,
           registrationMode: targetMode || undefined,
@@ -95,7 +106,7 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
   };
 
   useEffect(() => {
-    fetchEligibleStudents(page, school, studentClass, search, registrationMode);
+    fetchEligibleStudents(page, school, studentClass, search, registrationMode, address);
   }, [page, school, studentClass, registrationMode]);
 
   const handleDownload = async (id, regNumber) => {
@@ -174,7 +185,7 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
           <button
             type="button"
             className="erp-btn-soft"
-            onClick={() => fetchEligibleStudents(page, school, studentClass, search, registrationMode)}
+            onClick={() => fetchEligibleStudents(page, school, studentClass, search, registrationMode, address)}
             disabled={loading}
           >
             <RefreshCcw size={15} className={loading ? "admin-spin" : ""} />
@@ -246,14 +257,29 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
       <div className="erp-panel-card">
         <div className="erp-panel-head">
           <div className="erp-panel-title-area">
-            <h3>Confirmed Candidates with Issued Admit Cards</h3>
+            <h3 style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+              <span>Confirmed Candidates with Issued Admit Cards</span>
+              <span
+                style={{
+                  fontSize: "0.78rem",
+                  fontWeight: 800,
+                  padding: "3px 10px",
+                  borderRadius: "999px",
+                  background: "#E0F2FE",
+                  color: "#0369A1",
+                  border: "1px solid #BAE6FD",
+                }}
+              >
+                {total} Matching Students
+              </span>
+            </h3>
             <p>Every student listed below has verified payment and an assigned roll number</p>
           </div>
           <form
             onSubmit={(e) => {
               e.preventDefault();
               if (page !== 1) setPage(1);
-              else fetchEligibleStudents(1, school, studentClass, search, registrationMode);
+              else fetchEligibleStudents(1, school, studentClass, search, registrationMode, address);
             }}
             style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}
           >
@@ -326,6 +352,19 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
             </select>
             <input
               type="text"
+              aria-label="Filter by village or address"
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              placeholder="Filter village / address / city..."
+              style={{
+                padding: "8px 14px",
+                border: "1px solid var(--erp-border)",
+                borderRadius: "var(--erp-radius-button)",
+                fontSize: "0.84rem",
+              }}
+            />
+            <input
+              type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Filter student or roll number..."
@@ -339,7 +378,7 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
             <button type="submit" className="erp-btn-cta" style={{ padding: "8px 14px" }}>
               <Search size={15} />
             </button>
-            {(school || studentClass || registrationMode || search) && (
+            {(school || studentClass || registrationMode || address || search) && (
               <button
                 type="button"
                 className="erp-btn-soft"
@@ -348,10 +387,11 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
                   setSchool("");
                   setStudentClass("");
                   setRegistrationMode("");
+                  setAddress("");
                   setSearch("");
                   setPage(1);
                   if (alreadyClear) {
-                    fetchEligibleStudents(1, "", "", "", "");
+                    fetchEligibleStudents(1, "", "", "", "", "");
                   }
                 }}
               >
@@ -410,7 +450,16 @@ export function AdmitCardView({ canExam, onPdfDownload, stats }) {
                           </span>
                         )}
                       </div>
-                      <small style={{ color: "var(--erp-text-muted)" }}>{student.currentSchool}</small>
+                      <small style={{ color: "var(--erp-text-muted)", display: "block" }}>
+                        {student.currentSchool}
+                      </small>
+                      {(student.city || student.address || student.district) && (
+                        <small style={{ color: "#475569", display: "block", fontSize: "0.73rem" }}>
+                          {[student.city || student.address, student.district]
+                            .filter(Boolean)
+                            .join(", ")}
+                        </small>
+                      )}
                     </td>
                     <td>
                       <strong style={{ color: "var(--erp-sky-deep)", letterSpacing: "0.03em" }}>

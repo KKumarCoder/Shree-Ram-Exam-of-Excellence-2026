@@ -121,10 +121,14 @@ export function recordFilters(query, payments = false) {
       .trim()
       .slice(0, 100)
       .replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+    address: String(query.address || "")
+      .trim()
+      .slice(0, 100)
+      .replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
   };
 }
 export function registrationQuery(filters) {
-  const { status, studentClass, course, school, date, search } = filters;
+  const { status, studentClass, course, school, date, search, address } = filters;
   const q = {};
   const andClauses = [];
   if (status) {
@@ -189,6 +193,13 @@ export function registrationQuery(filters) {
         "guardianPhone",
         "email",
       ].map((field) => ({ [field]: { $regex: search, $options: "i" } })),
+    });
+  }
+  if (address) {
+    andClauses.push({
+      $or: ["address", "city", "district", "state", "pincode"].map((field) => ({
+        [field]: { $regex: address, $options: "i" },
+      })),
     });
   }
   if (andClauses.length) q.$and = andClauses;
