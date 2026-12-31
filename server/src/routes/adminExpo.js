@@ -433,7 +433,8 @@ router.get("/export.pdf", async (req, res) => {
     columns,
     dataRows,
     "Shree Expo 2027 - Participant Roster",
-    summary
+    summary,
+    [1.15, 1.5, 0.85, 1.35, 1.05, 2.1, 1.0, 1.55, 0.95]
   );
 
   res
