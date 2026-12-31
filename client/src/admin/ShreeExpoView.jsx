@@ -127,6 +127,7 @@ export function ShreeExpoView({ canWrite = true, canVerify = false }) {
   const [downloadingId, setDownloadingId] = useState("");
   const [sendingWaId, setSendingWaId] = useState("");
   const [exporting, setExporting] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
 
   const loadExpoList = useCallback(async () => {
     setLoading(true);
@@ -399,6 +400,29 @@ export function ShreeExpoView({ canWrite = true, canVerify = false }) {
     }
   };
 
+  const handleExportPdf = async () => {
+    setExportingPdf(true);
+    try {
+      const res = await api.get("/admin/expo/export.pdf", {
+        params: {
+          search: filters.search || undefined,
+          status: filters.status || undefined,
+          paymentStatus: filters.paymentStatus || undefined,
+          paymentMode: filters.paymentMode || undefined,
+          attendance: filters.attendance || undefined,
+        },
+        responseType: "blob",
+        timeout: 60000,
+      });
+      downloadBlob(res.data, "shree-expo-2027-participants.pdf");
+      notify.success("ShreeExpo PDF exported");
+    } catch (err) {
+      notify.error(err.message || "Failed to export PDF");
+    } finally {
+      setExportingPdf(false);
+    }
+  };
+
   const { summary } = data;
 
   return (
@@ -440,8 +464,21 @@ export function ShreeExpoView({ canWrite = true, canVerify = false }) {
           <button
             type="button"
             className="erp-btn-soft"
+            onClick={handleExportPdf}
+            disabled={exportingPdf || exporting || loading}
+          >
+            {exportingPdf ? (
+              <Loader2 size={15} className="admin-spin" />
+            ) : (
+              <FileText size={15} />
+            )}
+            <span>Export PDF</span>
+          </button>
+          <button
+            type="button"
+            className="erp-btn-soft"
             onClick={handleExportCsv}
-            disabled={exporting || loading}
+            disabled={exporting || exportingPdf || loading}
           >
             {exporting ? (
               <Loader2 size={15} className="admin-spin" />

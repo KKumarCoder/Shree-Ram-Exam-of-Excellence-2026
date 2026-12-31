@@ -5,6 +5,7 @@ import { confirmExpoRegistration } from "./expo.js";
 import { expoAdmitPdf } from "../services/expoAdmitPdf.js";
 import { sendExpoAdmitCardWhatsApp } from "../services/apitxt/index.js";
 import { safeCsv } from "../utils/validation.js";
+import { pdfReport } from "../services/adminExport.js";
 import { memoryUpload, validateUpload } from "../utils/uploads.js";
 import {
   uploadMedia,
@@ -375,6 +376,71 @@ router.get("/export.csv", async (req, res) => {
     'attachment; filename="shree-expo-2027-participants.csv"'
   );
   res.send("\uFEFF" + lines.join("\n"));
+});
+
+/**
+ * 3b. Export Filtered Participants as PDF
+ * GET /api/admin/expo/export.pdf
+ */
+router.get("/export.pdf", async (req, res) => {
+  const q = buildExpoFilter(req.query);
+  const rows = await ExpoRegistration.find(q).sort({ createdAt: -1 }).lean();
+
+  const columns = [
+    "Reg No.",
+    "Student Name",
+    "Class",
+    "Father Name",
+    "Phone",
+    "Project Title",
+    "Status",
+    "Payment",
+    "Check-In",
+  ];
+
+  const dataRows = rows.map((r) => [
+    r.registrationNumber || "PENDING",
+    r.studentName || "",
+    r.studentClass || "",
+    r.fatherName || "",
+    r.phone || "",
+    r.projectTitle || "—",
+    r.status || "",
+    `${r.paymentMode === "razorpay" ? "ONLINE" : "CASH"} / ${r.paymentStatus || "PENDING"} (Rs.${r.fee ?? 500})`,
+    r.checkInAt
+      ? new Date(r.checkInAt).toLocaleString("en-IN", {
+          day: "2-digit",
+          month: "short",
+          hour: "2-digit",
+          minute: "2-digit",
+          timeZone: "Asia/Kolkata",
+        })
+      : "—",
+  ]);
+
+  const summary = [
+    `Total: ${rows.length}`,
+    req.query.status ? `Status: ${req.query.status}` : "All Statuses",
+    req.query.paymentStatus ? `Payment: ${req.query.paymentStatus}` : "",
+    req.query.paymentMode ? `Mode: ${req.query.paymentMode}` : "",
+    req.query.attendance ? `Attendance: ${req.query.attendance}` : "",
+    req.query.search ? `Search: ${String(req.query.search).slice(0, 60)}` : "",
+  ]
+    .filter(Boolean)
+    .join(" | ");
+
+  const pdfBuffer = await pdfReport(
+    columns,
+    dataRows,
+    "Shree Expo 2027 - Participant Roster",
+    summary
+  );
+
+  res
+    .set("Cache-Control", "private, no-store")
+    .attachment("shree-expo-2027-participants.pdf")
+    .type("application/pdf")
+    .send(pdfBuffer);
 });
 
 /**
